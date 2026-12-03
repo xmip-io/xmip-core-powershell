@@ -675,7 +675,9 @@ Describe 'The cmdlets read the surface xmip reads' {
     It 'follows a node on this machine at its local endpoint, over gRPC' {
         # ADR-0014, amendment 2026-10-13: a local node is operated over its
         # operate listener's local endpoint, never by loading the runtime here.
-        [string] $endpoint = "xmip-pester-local-$([guid]::NewGuid().ToString('n'))"
+        # Short: on Linux the name is twice in a socket's path, which holds at
+        # most 107 bytes; a whole GUID took it to 136 on the test computer.
+        [string] $endpoint = "xmip-pester-local-$([guid]::NewGuid().ToString('n').Substring(0, 8))"
         [string] $reason = ''
         # The account this test runs as, as the runtime's gate names it,
         # listed an Observer: a caller no list names reads nothing.
@@ -703,7 +705,8 @@ Describe 'The cmdlets read the surface xmip reads' {
         # monitoring role a cmdlet and the prompt follow the cluster's view it
         # gathers, decided by the node's answer and never by its name; each
         # record's Source says who gathered it, in the node's own words.
-        [string] $endpoint = "xmip-pester-gathered-$([guid]::NewGuid().ToString('n'))"
+        # Short, as the local endpoint above.
+        [string] $endpoint = "xmip-pester-gathered-$([guid]::NewGuid().ToString('n').Substring(0, 8))"
         [string] $reason = ''
         $me = [Xmip.Surface.RuntimeLibrary]::Rules.SecurityRoles.Process([ref] $reason)
         $me | Should -Not -BeNullOrEmpty -Because $reason
@@ -819,6 +822,28 @@ to = "node/$script:Receiver/process/onward"
         $row = Get-XmipScope -Snapshot $served -Scope "$node/receive/In"
         $row.CameFrom | Should -Be "In [$script:Receiver]"
         $row.WentTo | Should -Be 'Out'
+    }
+
+    It 'says which Location takes large Messages as the node said it' {
+        # ADR-0018, amendment 2026-12-03: a Location whose Location and Port
+        # say allow_large_message publishes so in its evidence, which the
+        # module shows as given and adds nothing to.
+        [string] $node = "$($script:Cluster.Scope)/node/$script:Receiver"
+        [string] $said = 'started at /in; takes large Messages'
+        [string] $served = Join-Path $TestDrive 'large.xmip'
+        @"
+node = "$($script:Cluster.Scope)"
+
+[[records]]
+scope = "$node/receive/In"
+state = "fine"
+severity = 0
+evidence = "$said"
+"@ | Set-Content -LiteralPath $served -Encoding utf8
+
+        @(Get-XmipHealth -Snapshot $served -Scope "$node/receive/In")[0].Evidence |
+            Should -Be $said
+        (Get-XmipScope -Snapshot $served -Scope "$node/receive/In").Evidence | Should -Be $said
     }
 
     It 'drills from the cluster to the leaf that explains it, one level at a time' {

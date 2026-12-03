@@ -145,7 +145,14 @@ it answers and the save it runs, and Stressed where that save is not its
 peers' (ADR-0056 and ADR-0031, amendments 2026-11-13), and Done where a
 later start of the node is its member — its own start refused as
 superseded, or registered before a successor that runs beside it (ADR-0056,
-amendment 2026-11-20) — in the runtime's words.
+amendment 2026-11-20) — in the runtime's words. Which endpoints take large
+Messages is each Location's record, `Get-XmipHealth
+xmip:///<cluster>/node/<node>/receive/*`, its `Evidence` saying `started at
+<address>; takes large Messages` where its Location and Port say
+`allow_large_message` (ADR-0018, amendment 2026-12-03); the module shows it
+as the node said it. No cmdlet designs a Location or a Port: that is
+`cluster.xmip`'s, edited in the VS Code designer or the Operation Desktop's
+Configure page.
 
 `Get-XmipSubscription` lists the Subscriptions the cluster's nodes route by
 (ADR-0013, amendment 2026-09-30): a Subscription picks a published Message up
