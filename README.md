@@ -443,6 +443,17 @@ through `Xmip.Surface`); the console paints the nearest of its sixteen, and the
 name takes the color of the worst stage by the runtime's own worst-first
 order.
 
+Over several System Tests rolls the prompt follows one cluster and says how
+many it is not showing, `[<cluster>+1 ≡ R:1.2K P:240 S:238]` (ADR-0052,
+amendment 2026-09-20). Each stage figure is what that stage moves per
+second between two publications (`FigureFlow`), not a total since the roll
+began, written without its `/s`: `R:0` says stalled, which a rising total
+never can, and a dash says there has been only one publication so far. T
+and F are on the line only when above zero. `xmip --snapshot <path>` names
+which cluster the command line reads; it answers one cluster per invocation
+and shows totals, because a single reading has no interval to take a rate
+over.
+
 ## What it audits
 
 The module audits as program `Xmip.PowerShell` through the audit capability,
@@ -510,9 +521,12 @@ no audit directory stated there is nothing to read, and it ends saying so
 
 ## Seeing it
 
-In a fresh pwsh, nothing imported yet, from the estate root:
+In a fresh pwsh, nothing imported yet, from the estate root. The module
+talks to Xmip through the runtime library, xmip-core-operate's, so that is
+built first:
 
 ```powershell
+cargo build --manifest-path module/core/operation/operate/Cargo.toml
 dotnet build module/core/operation/powershell/src/Xmip.PowerShell
 Import-Module posh-git
 Import-Module ./Xmip/Xmip.psd1
@@ -527,7 +541,11 @@ file can be called. `RX1`, `PX1` and `TX1` are how the owner names nodes
 (ADR-0056, amendment 2026-11-12), a reminder to the person; what each does
 is the `-NodeRole` beside it, and Xmip never reads the name. The cluster's
 name is the Reference Environment's, the short name it declares, and the
-shipped `powershell.toml` follows that roll's snapshot.
+shipped `powershell.toml` follows that roll's snapshot. A node of your own,
+such as the one `doc/getting-started.md` starts, is named by its local
+endpoint: `Get-XmipHealth -Scope xmip:///<cluster> -Local xmip-<node>`
+answers every leaf, the node, each module it loaded, each Location, the
+Subscriptions and the Send Ports, with what each has done.
 
 Press Enter after the import and the prompt is as it was, with no segment,
 until the roll publishes; a few seconds after the roll starts it says
