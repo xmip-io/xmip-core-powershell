@@ -46,7 +46,7 @@
     # one source of it (asset/brand/brand.toml).
     PrivateData          = @{
         PSData = @{
-            IconUri = 'https://raw.githubusercontent.com/IlleNilsson/Xmip/main/asset/brand/icon/xmip-x-128.png'
+            IconUri = 'https://raw.githubusercontent.com/xmip-io/Xmip/main/asset/brand/icon/xmip-x-128.png'
         }
     }
 }
