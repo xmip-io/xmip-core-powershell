@@ -846,6 +846,56 @@ evidence = "$said"
         (Get-XmipScope -Snapshot $served -Scope "$node/receive/In").Evidence | Should -Be $said
     }
 
+    It 'says the pressure on what a node bounds beneath the figures, each with its meaning' {
+        # ADR-0076 clause 5: a pressure mood is a row with its evidence and
+        # what the mood means, its figures said beneath the six in the
+        # runtime's words, and each
+        # figure's meaning the runtime's (English.Meaning), never the module's.
+        [string] $node = "$($script:Cluster.Scope)/node/$script:Sender"
+        [string] $pool = "$node/pressure/send-pool"
+        [string] $served = Join-Path $TestDrive 'pressure.xmip'
+        @"
+node = "$($script:Cluster.Scope)"
+
+[[records]]
+scope = "$pool"
+state = "stressed"
+severity = 83
+evidence = "holds 40 of 48 threads"
+
+[[counts]]
+counted = "threads"
+value = 40
+scope = "$pool"
+
+[[counts]]
+counted = "threads_most"
+value = 48
+scope = "$pool"
+"@ | Set-Content -LiteralPath $served -Encoding utf8
+
+        $row = Get-XmipScope -Snapshot $served -Scope $pool
+
+        $row.Health | Should -Be ([Xmip.Abi.Operate.HealthState]::Stressed)
+        $row.Evidence | Should -Be 'holds 40 of 48 threads'
+        # The mood says what it means beside its evidence, the runtime's
+        # words (observe::Health::meaning), the GUI's tooltip.
+        $row.MoodMeaning | Should -Be ([Xmip.Surface.RuntimeLibrary]::Rules.Meaning($row.Health))
+        $row.MoodMeaning | Should -BeLike 'Strained*'
+        ($row | Format-List | Out-String -Width 400) |
+            Should -BeLike '*MoodMeaning*Strained*' -Because 'Format-List shows what the mood means'
+        [Xmip.Surface.English]::Pressure($row.Pressure) | Should -Be 'threads 40  threads_most 48'
+        $row.Pressure.Published.Word | Should -Be @('threads', 'threads_most')
+        $row.Pressure.Published[1].Meaning |
+            Should -Be ([Xmip.Surface.English]::Meaning([Xmip.Abi.Operate.Counted]::ThreadsMost))
+        $row.Pressure.Published[1].Meaning | Should -Not -BeNullOrEmpty
+        # Wide, so the figures' cell wraps only where its lines end.
+        ($row | Format-Table | Out-String -Width 400) |
+            Should -BeLike '*threads 40  threads_most 48*' -Because 'the row says it beneath its figures'
+        ($row.Pressure.Published | Format-Table | Out-String -Width 400) |
+            Should -BeLike '*Kind*Figure*Meaning*threads_most*48*' -Because 'each figure says what it means'
+    }
+
     It 'drills from the cluster to the leaf that explains it, one level at a time' {
         # 2026-09-26: the module had no row and no figure, and Get-XmipHealth
         # answered with every leaf beneath a scope. Get-XmipScope is the row

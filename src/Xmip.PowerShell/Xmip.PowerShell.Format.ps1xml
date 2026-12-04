@@ -6,7 +6,9 @@
 
   A word in a column is Xmip.Surface English's, the words xmip and the
   web views say: a mood by English.Mood, an age by English.Age, the figures
-  by English.Figures. Nothing here writes a word of its own. An outcome is a
+  by English.Figures, the pressure by English.Pressure and what a figure or
+  a mood means by English.Meaning, a row's MoodMeaning, which Format-List
+  shows. Nothing here writes a word of its own. An outcome is a
   word, OK or REFUSED, never a color alone. A long free-text or path field
   is last, where truncation costs least, and a path is its file name here and
   whole under Format-List. Every view fits a 120-column console.
@@ -58,7 +60,10 @@
         </TableHeaders>
         <!-- A node's row says beneath its scope what the node is for, a role a
              line (ADR-0056, amendment 2026-11-13), so the row wraps: every
-             cell is shown whole, the figures too, rather than cut. -->
+             cell is shown whole, the figures too, rather than cut. The
+             pressure on what a node bounds is said beneath the six figures
+             (ADR-0076 clause 5); each figure with its meaning is the row's
+             Pressure.Published, a PressureFigure each. -->
         <TableRowEntries>
           <TableRowEntry>
             <Wrap />
@@ -67,7 +72,30 @@
               <TableColumnItem><ScriptBlock>if ($_.Purpose) { "$($_.Scope)`n$($_.Purpose)" } else { $_.Scope }</ScriptBlock></TableColumnItem>
               <TableColumnItem><PropertyName>CameFrom</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>WentTo</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>[Xmip.Surface.English]::Figures($_.Figures)</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>$figures = [Xmip.Surface.English]::Figures($_.Figures); if ($_.Pressure.HasValues) { "$figures`n$([Xmip.Surface.English]::Pressure($_.Pressure))" } else { $figures }</ScriptBlock></TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>Xmip.Surface.PressureFigure</Name>
+      <ViewSelectedBy>
+        <TypeName>Xmip.Surface.PressureFigure</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader><Label>Kind</Label><Width>16</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Figure</Label><Width>16</Width><Alignment>Right</Alignment></TableColumnHeader>
+          <TableColumnHeader><Label>Meaning</Label></TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem><PropertyName>Word</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Figure</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Meaning</PropertyName></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>

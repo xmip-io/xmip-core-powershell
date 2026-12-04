@@ -342,7 +342,16 @@ as tables, `ReportProbed` and `ReportRequirement` as lists. A mood, an age and t
 an outcome is OK or REFUSED; `Format-List` still shows everything. A
 `ScopeItem`'s row wraps, so a node's `Purpose` stands beneath its scope, as
 `xmip list` writes it beneath the row, and every cell, the figures too, is
-shown whole rather than cut (2026-11-13).
+shown whole rather than cut (2026-11-13). Beneath a row's six figures
+stands its `Pressure`, the pressure on what a node bounds, on one line as
+`xmip list` says it (`English.Pressure`; ADR-0076 clause 5); its
+`Published` lists each figure as a `PressureFigure`, a table of its
+`Word`, its `Figure` and its `Meaning`, the runtime's words a screen gives
+as the figure's tooltip, so `(Get-XmipScope -Scope <pressure
+scope>).Pressure.Published` says what each figure of a Stressed resource
+means. A row's `MoodMeaning` says what its mood means, the runtime's
+sentence (`observe::Health::meaning`) a screen gives as the mood's tooltip
+beside the evidence; `Format-List` shows it.
 
 **The cmdlets read the surface `xmip` reads** (ADR-0052 clause 1). The
 four that take a `-Scope` take `-Remote`, `-Local` and `-Snapshot` as
