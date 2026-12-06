@@ -55,9 +55,15 @@ BeforeAll {
     # holds its assembly open.
     $script:Output = (New-TemporaryDirectory).FullName
 
-    & dotnet build $script:Project --output $script:Output --verbosity quiet --nologo
+    # Built as the estate runs every dotnet, so no build server outlives it
+    # (Invoke-XmipTool; ADR-0053, amendment 2026-12-06, clause 13).
+    [pscustomobject] $built = & (Get-Module -Name Xmip) {
+        param($Project, $Output)
+        Invoke-XmipTool -Tool dotnet -Output None -Argument @(
+            'build', $Project, '--output', $Output, '--verbosity', 'quiet', '--nologo')
+    } $script:Project $script:Output
 
-    if ($LASTEXITCODE -ne 0) {
+    if (-not $built.Passed) {
         throw "Building $script:Project failed. Nothing below can mean anything."
     }
 

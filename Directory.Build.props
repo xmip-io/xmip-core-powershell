@@ -37,6 +37,13 @@
          this repository wants to own. -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
 
+    <!-- What every executable and library says it is part of and who
+         makes it, where Windows shows a file's details: Xmip, both
+         (ADR-0053, amendment 2026-12-06). A program says what it is in its
+         own AssemblyTitle. -->
+    <Product>Xmip</Product>
+    <Company>Xmip</Company>
+
     <Authors>Ilian Nilsson</Authors>
     <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
   </PropertyGroup>
