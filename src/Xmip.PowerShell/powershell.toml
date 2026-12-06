@@ -50,8 +50,9 @@ Snapshot = "../../../../../../../../../.local-work/system-test/CRE-snapshot.xmip
 # PrivateKey = "surface.key"
 # TrustAnchor = "anchor.pem"
 
-# Where this module's audit records go (ADR-0062): every cmdlet failure, each
-# pause and resume, and the prompt's failures, as <AuditDirectory>/audit.toml.
+# Where this module's audit records go (ADR-0062): every cmdlet failure, the
+# beginning and end of every act that changes the estate, and the prompt's
+# failures, as <AuditDirectory>/audit.toml.
 # Unset, the audit capability decides — XMIP_AUDIT_DIRECTORY, else the
 # operating system's log.
 # AuditDirectory = "../../../../../../../../../.local-work/audit"

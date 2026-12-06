@@ -1308,7 +1308,7 @@ Describe 'Get-XmipEventSubscription lists and acts on the Event subscriptions' {
 
         $declined = {
             Get-XmipEventSubscription -Snapshot $script:Published -Location $script:At[1] |
-                Get-XmipEventSubscription -Snapshot $script:Published -Resume -Who 'ilian' `
+                Get-XmipEventSubscription -Snapshot $script:Published -Resume -Who 'alice' `
                     -Confirm:$false -ErrorAction Stop
         } | Should -Throw -PassThru
 
@@ -1352,7 +1352,7 @@ Describe 'Get-XmipSubscription lists and pauses or resumes the Subscriptions' {
             'file = "RoundTrip.xmip"'
             "configuration = ""[[subscription]] name = '$Name'"""
             "state = ""$State"""
-            "by = ""$(if ($State -eq 'paused') { 'ilian' })"""
+            "by = ""$(if ($State -eq 'paused') { 'alice' })"""
             "picked_up = $PickedUp"
             "held = $Held"
             'since_unix_nanos = 1790000000000000000'
@@ -1375,7 +1375,7 @@ Describe 'Get-XmipSubscription lists and pauses or resumes the Subscriptions' {
         # By name when no column is named: edi, flat, structured.
         $listed.Name | Should -Be @('edi', 'flat', 'structured')
         $listed[0].Held | Should -Be 9
-        $listed[0].By | Should -Be 'ilian'
+        $listed[0].By | Should -Be 'alice'
         [Xmip.Surface.SubscriptionQuery]::NodeName($listed[1]) |
             Should -Be $script:Cluster.Nodes[1]
         @(Get-XmipSubscription -Snapshot $script:Published -Location $script:At[0]).
@@ -1400,7 +1400,7 @@ Describe 'Get-XmipSubscription lists and pauses or resumes the Subscriptions' {
 
         $declined = {
             Get-XmipSubscription -Snapshot $script:Published -Location $script:At[0] `
-                -Name 'structured' -Pause -Who 'ilian' -Confirm:$false -ErrorAction Stop
+                -Name 'structured' -Pause -Who 'alice' -Confirm:$false -ErrorAction Stop
         } | Should -Throw -PassThru
 
         $declined.FullyQualifiedErrorId | Should -BeLike 'XmipSubscriptionActRefused*'
@@ -1503,7 +1503,7 @@ Describe 'Get-XmipDeadMessage lists, opens and replays the Dead Message Queues' 
 
         $declined = {
             Get-XmipDeadMessage -Snapshot $script:Published -Location $script:At[0] `
-                -Message 'm-2' -Replay -Who 'ilian' -Confirm:$false -ErrorAction Stop
+                -Message 'm-2' -Replay -Who 'alice' -Confirm:$false -ErrorAction Stop
         } | Should -Throw -PassThru
 
         $declined.FullyQualifiedErrorId | Should -BeLike 'XmipDeadMessageReplayRefused*'
@@ -1722,7 +1722,7 @@ Describe 'Get-XmipScope lists the Messages that failed and retries or dismisses 
                 @{ Scope = $script:Port; Retry = $true },
                 @{ Scope = $script:Sending; Dismiss = $true })) {
             $declined = {
-                Get-XmipScope -Snapshot $script:Published -Journey 'j-1' -Who 'ilian' `
+                Get-XmipScope -Snapshot $script:Published -Journey 'j-1' -Who 'alice' `
                     -Confirm:$false -ErrorAction Stop @act
             } | Should -Throw -PassThru
 
