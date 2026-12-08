@@ -964,7 +964,7 @@
               <ListItem><PropertyName>Node</PropertyName></ListItem>
               <ListItem><Label>Took</Label><ScriptBlock>"$($_.TookMilliseconds) ms"</ScriptBlock></ListItem>
               <ListItem><Label>Tally</Label><ScriptBlock>$_.Tally -join ', '</ScriptBlock></ListItem>
-              <ListItem><Label>Rows</Label><ScriptBlock>($_.Rows | ForEach-Object { "$($_.State): $($_.Name)" }) -join [Environment]::NewLine</ScriptBlock></ListItem>
+              <ListItem><Label>Rows</Label><ScriptBlock>$_.Rows -join [Environment]::NewLine</ScriptBlock></ListItem>
             </ListItems>
           </ListEntry>
         </ListEntries>
@@ -978,15 +978,13 @@
       <TableControl>
         <TableHeaders>
           <TableColumnHeader><Label>State</Label><Width>14</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Name</Label><Width>40</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Citation</Label></TableColumnHeader>
+          <TableColumnHeader><Label>Cells</Label></TableColumnHeader>
         </TableHeaders>
         <TableRowEntries>
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem><PropertyName>State</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Citation</PropertyName></TableColumnItem>
+              <TableColumnItem><ScriptBlock>"$_"</ScriptBlock></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>

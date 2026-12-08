@@ -2044,6 +2044,33 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
         (Get-XmipReport -Name $script:Quest.Name).TookMilliseconds | Should -Not -BeNullOrEmpty
     }
 
+    It 'opens a Quest that takes no parameter, its rows by its columns, and opens no row' {
+        # The Firewall Report's shape: two levels, no parameter, each row in full.
+        $parameterless = $script:Reports | Where-Object {
+            $_.Kind -eq [Xmip.Abi.Operate.ReportKind]::Quest -and $_.Available -and
+            $null -eq $_.Parameter -and $_.Levels.Count -eq 2
+        } | Select-Object -First 1
+        [string] $receiving = @($script:Cluster.Nodes |
+                Where-Object { $script:Cluster.Role[$_] -split '[,+]' -contains 'receiving' })[0]
+        $crossings = @{
+            Name          = $parameterless.Name
+            Configuration = $script:Cluster.Path
+            Node          = $receiving
+        }
+
+        $opened = Get-XmipReport @crossings
+        $opened.Parameter | Should -BeNullOrEmpty
+        $opened.Columns.Count | Should -BeGreaterThan 0
+        $opened.Rows.Count | Should -BeGreaterThan 0
+        $opened.Rows | ForEach-Object {
+            @($_.Cells.Heading) | Should -Be @($opened.Columns.Heading)
+            $_.Says | Should -Not -BeNullOrEmpty
+        }
+        "$($opened.Rows[0])" | Should -BeLike "$($opened.Columns[0].Heading): *"
+        { Get-XmipReport @crossings -Row 'the first' -ErrorAction Stop } |
+            Should -Throw -ExpectedMessage 'REFUSED:*'
+    }
+
     It 'refuses to probe a quick entry for what it is, before the file is read' {
         # A cluster's file and no -Node: the Report is refused, not the file.
         [string] $reader = [Xmip.Abi.Operate.OperateAbi]::AuditReadEntrypoint

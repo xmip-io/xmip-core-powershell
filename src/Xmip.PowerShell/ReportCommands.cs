@@ -30,8 +30,14 @@ namespace Xmip.PowerShell;
 /// cannot, every Report is listed all the same and the runtime's sentence is
 /// written as a warning. Objects out: <see cref="ReportEntry"/>; opened,
 /// <see cref="ReportProbed"/>, its Tally the <see cref="ReportCount"/>
-/// objects and its Rows the <see cref="ReportRow"/> objects, or with -Row
-/// the <see cref="ReportRequirement"/> in full.
+/// objects, its Columns the <see cref="ReportColumn"/> objects and its Rows
+/// the <see cref="ReportRow"/> objects, each with its Cells in the columns'
+/// order and what the runtime Says of it, or with -Row the
+/// <see cref="ReportRequirement"/> in full. The Firewall Report takes no
+/// -Parameter and opens no -Row: a row per crossing the node makes, inbound
+/// and outbound, each already in full, with what trying it against the
+/// firewall the cluster's file names beside it found (ADR-0072, amendment
+/// 2026-12-08).
 /// </remarks>
 [Cmdlet(VerbsCommon.Get, "XmipReport", DefaultParameterSetName = ListSet)]
 [OutputType(typeof(ReportEntry), ParameterSetName = [ListSet])]
@@ -79,8 +85,9 @@ public sealed class GetXmipReportCommand : XmipCommand
 
     /// <summary>
     /// <para type="description">What the Report is opened for, one of the
-    /// choices its entry names: the regulation, GDPR. Tab offers
-    /// them.</para>
+    /// choices its entry names: the regulation, GDPR. Tab offers them. A
+    /// Report that takes none, the Firewall Report, is opened without
+    /// it.</para>
     /// </summary>
     [Parameter(ParameterSetName = OpenSet)]
     [ArgumentCompleter(typeof(ReportWords))]
@@ -89,7 +96,8 @@ public sealed class GetXmipReportCommand : XmipCommand
     /// <summary>
     /// <para type="description">One row of the Report's second level, by
     /// its name, in full — a requirement, what is behind it and the actions
-    /// that close it. A blank one is refused.</para>
+    /// that close it. A blank one is refused, and so is any row of a Report
+    /// whose rows are already in full, the Firewall Report's.</para>
     /// </summary>
     [Parameter(ParameterSetName = OpenSet)]
     [ValidateNotNullOrWhiteSpace]

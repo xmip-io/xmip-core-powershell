@@ -302,9 +302,13 @@ one, `PresentedBy`, the cmdlet that presents it.
 The second opens a Report whose Quest probes a node's configuration, or a
 cluster's `cluster.xmip` sliced for `-Node`, and changes nothing. It emits
 the `ReportProbed` — its `Tally`, a `ReportCount` per state, its `Row`, what
-a row is called, and `Rows`, a `ReportRow` per requirement — or with `-Row`
-that `ReportRequirement` in full, with what is behind it and the actions
-that close it. Tab offers the names, the choices and the rows from the
+a row is called, its `Columns`, and `Rows`, a `ReportRow` per requirement or
+per crossing, its `Cells` in the columns' order and what the runtime `Says`
+of it — or with `-Row` that `ReportRequirement` in full, with what is behind
+it and the actions that close it. The Firewall Report takes no `-Parameter`
+and opens no `-Row`: `Get-XmipReport -Name Firewall -Configuration <path>
+-Node <node>` emits a row per crossing the node makes, each already in full.
+Tab offers the names, the choices and the rows from the
 runtime's answer. A quick or not yet available Report given
 `-Configuration` is refused before the file is read, and a name, a choice
 or a row that is none is refused in the runtime's words. Each probe is
