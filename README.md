@@ -529,7 +529,7 @@ dotnet build module/core/operation/powershell/src/Xmip.PowerShell
 Import-Module -Name posh-git
 Import-Module -Name ./Xmip/Xmip.psd1
 Import-Module -Name ./module/core/operation/powershell/src/Xmip.PowerShell/bin/Debug/net11.0/Xmip.PowerShell.psd1
-Start-XmipTest -Suite Core.System -Test RoundTrip `
+Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test RoundTrip `
     -Nodes RX1, WP1, TX1 `
     -NodeRole @{ RX1 = 'receiving'; WP1 = 'work-processing'; TX1 = 'sending' }
 ```
