@@ -518,11 +518,11 @@ Import-Module -Name posh-git
 Import-Module -Name ./Xmip/Xmip.psd1
 Import-Module -Name ./module/core/operation/powershell/src/Xmip.PowerShell/bin/Debug/net11.0/Xmip.PowerShell.psd1
 Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test RoundTrip `
-    -Nodes RX1, PX1, TX1 `
-    -NodeRole @{ RX1 = 'receiving'; PX1 = 'processing'; TX1 = 'sending' }
+    -Nodes RX1, WP1, TX1 `
+    -NodeRole @{ RX1 = 'receiving'; WP1 = 'work-processing'; TX1 = 'sending' }
 ```
 
-The node names are arguments, nothing more: `RX1`, `PX1` and `TX1` are how
+The node names are arguments, nothing more: `RX1`, `WP1` and `TX1` are how
 the owner names nodes (ADR-0056, amendment 2026-11-12), and what each does
 is the `-NodeRole` beside it; Xmip never reads the name. The cluster's name
 is the Reference Environment's short name, and the shipped
