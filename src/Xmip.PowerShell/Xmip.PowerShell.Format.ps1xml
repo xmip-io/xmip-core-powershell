@@ -748,9 +748,10 @@
       </ViewSelectedBy>
       <TableControl>
         <TableHeaders>
-          <TableColumnHeader><Label>WorkProcess</Label><Width>18</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Instance</Label><Width>38</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Heading</Label><Width>60</Width></TableColumnHeader>
           <TableColumnHeader><Label>State</Label><Width>10</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Started</Label><Width>19</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Duration</Label><Width>8</Width></TableColumnHeader>
           <TableColumnHeader><Label>WaitsFor</Label><Width>16</Width></TableColumnHeader>
           <TableColumnHeader><Label>Correlation</Label><Width>20</Width></TableColumnHeader>
           <TableColumnHeader><Label>Turns</Label><Width>5</Width></TableColumnHeader>
@@ -759,9 +760,10 @@
         <TableRowEntries>
           <TableRowEntry>
             <TableColumnItems>
-              <TableColumnItem><PropertyName>WorkProcess</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Instance</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Heading</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>State</PropertyName></TableColumnItem>
+              <TableColumnItem><ScriptBlock>$_.Started.UtcDateTime.ToString('yyyy-MM-dd HH:mm:ss')</ScriptBlock></TableColumnItem>
+              <TableColumnItem><PropertyName>DurationSaid</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>WaitsFor</PropertyName></TableColumnItem>
               <TableColumnItem><ScriptBlock>($_.Correlations | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ', '</ScriptBlock></TableColumnItem>
               <TableColumnItem><PropertyName>Turns</PropertyName></TableColumnItem>
@@ -780,10 +782,15 @@
         <ListEntries>
           <ListEntry>
             <ListItems>
+              <ListItem><PropertyName>Heading</PropertyName></ListItem>
+              <ListItem><PropertyName>HeadingTitle</PropertyName></ListItem>
               <ListItem><PropertyName>Instance</PropertyName></ListItem>
               <ListItem><PropertyName>WorkProcess</PropertyName></ListItem>
               <ListItem><PropertyName>Node</PropertyName></ListItem>
               <ListItem><PropertyName>State</PropertyName></ListItem>
+              <ListItem><PropertyName>Started</PropertyName></ListItem>
+              <ListItem><PropertyName>Stopped</PropertyName></ListItem>
+              <ListItem><Label>Duration</Label><PropertyName>DurationSaid</PropertyName></ListItem>
               <ListItem><PropertyName>WaitsFor</PropertyName></ListItem>
               <ListItem><PropertyName>Until</PropertyName></ListItem>
               <ListItem><Label>Correlation</Label><ScriptBlock>($_.Correlations | ForEach-Object { "$($_.Key): $($_.Value)" }) -join [Environment]::NewLine</ScriptBlock></ListItem>
