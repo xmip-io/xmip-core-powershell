@@ -2077,11 +2077,31 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
     }
 
     It 'opens a quick Report the runtime reads, and says it was read' {
-        [object] $read = @($script:Reports | Where-Object {
-                $_.Opens -and $_.Kind -eq [Xmip.Abi.Operate.ReportKind]::ExistingData })[0]
+        # One of what a running node publishes is refused in why, the test
+        # cluster's node running nowhere here; the first that reads the
+        # configuration alone says it was read.
+        [object[]] $reading = @($script:Reports | Where-Object {
+                $_.Opens -and $_.Kind -eq [Xmip.Abi.Operate.ReportKind]::ExistingData })
+        $reading | Should -Not -BeNullOrEmpty
+        [object] $read = $null
+        [object] $opened = $null
+        [int] $at = 0
+
+        while ($null -eq $read -and $at -lt $reading.Count) {
+            [object] $entry = $reading[$at]
+            $at++
+
+            try {
+                $opened = Get-XmipReport -Name $entry.Name -Configuration $script:Cluster.Path `
+                    -Node $script:Storing -ErrorAction Stop
+                $read = $entry
+            }
+            catch {
+                $_.Exception.Message | Should -BeLike '*is not running here*'
+            }
+        }
+
         $read | Should -Not -BeNullOrEmpty
-        $opened = Get-XmipReport -Name $read.Name -Configuration $script:Cluster.Path `
-            -Node $script:Storing
         $opened.Done | Should -Be 'read'
         $opened.Row | Should -Be $read.Row
         $read.PresentedBy | Should -BeNullOrEmpty
