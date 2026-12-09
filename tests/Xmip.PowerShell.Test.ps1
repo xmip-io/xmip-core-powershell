@@ -39,17 +39,19 @@
 BeforeAll {
     # The estate's test helpers. It sets $script:Root to the estate's root, so
     # it is read first and the module's own root set after.
-    . (Join-Path $PSScriptRoot '../../../../../test/Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath '../../../../../test/Initialize-XmipTest.ps1')
 
-    [string] $script:Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+    [string] $script:Root = (Resolve-Path (Join-Path -Path $PSScriptRoot -ChildPath '..')).Path
 
     # Every failure a test provokes is audited (ADR-0062), into this run's own
     # drive and never the operating system's log or .local-work/audit.
     $script:AuditBefore = $env:XMIP_AUDIT_DIRECTORY
     $env:XMIP_AUDIT_DIRECTORY = Join-Path -Path $TestDrive -ChildPath 'audit'
 
-    $script:Project = Join-Path $script:Root 'src/Xmip.PowerShell/Xmip.PowerShell.csproj'
-    $script:Manifest = Join-Path $script:Root 'src/Xmip.PowerShell/Xmip.PowerShell.psd1'
+    $script:Project =
+        Join-Path -Path $script:Root -ChildPath 'src/Xmip.PowerShell/Xmip.PowerShell.csproj'
+    $script:Manifest =
+        Join-Path -Path $script:Root -ChildPath 'src/Xmip.PowerShell/Xmip.PowerShell.psd1'
 
     # Its own folder, never removed in the run: the module loaded from it
     # holds its assembly open.
@@ -74,7 +76,7 @@ BeforeAll {
     New-Module -Name FakePromptProvider -ScriptBlock { function prompt { 'provider> ' } } |
         Import-Module -Global
 
-    Import-Module (Join-Path $script:Output 'Xmip.PowerShell.psd1') -Force
+    Import-Module (Join-Path -Path $script:Output -ChildPath 'Xmip.PowerShell.psd1') -Force
 
     # The test cluster's names, from the estate's one reader (ADR-0056,
     # amendment 2026-10-03): configure, through this very operator module,
@@ -183,7 +185,7 @@ Describe 'The prompt reads its surface from the document beside the module' {
     # configuration, never guessed. The module's document ships beside it and
     # is read through the same choice as the GUI hosts and the executable.
     It 'ships powershell.toml beside the module' {
-        [string] $document = Join-Path $script:Output 'powershell.toml'
+        [string] $document = Join-Path -Path $script:Output -ChildPath 'powershell.toml'
 
         Test-Path -LiteralPath $document | Should -BeTrue
         $document | Should -BeLike "*$([Xmip.PowerShell.ModuleSurface]::ConfigurationFile)"
@@ -196,9 +198,10 @@ Describe 'The prompt reads its surface from the document beside the module' {
         # closing ">", not in front of the whole prompt.
         # The same day: nothing to say is nothing on the line, as posh-git
         # outside a repository, so the segment shows once a snapshot is read.
-        [string] $fixture = Join-Path $script:Root `
-            '../operate/dotnet/Xmip.Surface.Test/Fixture/snapshot.xmip'
-        [Xmip.PowerShell.PromptMonitor]::Follow((Join-Path $TestDrive 'no-such-snapshot.xmip'))
+        [string] $fixture = Join-Path -Path $script:Root `
+            -ChildPath '../operate/dotnet/Xmip.Surface.Test/Fixture/snapshot.xmip'
+        [Xmip.PowerShell.PromptMonitor]::Follow((
+            Join-Path -Path $TestDrive -ChildPath 'no-such-snapshot.xmip'))
         Start-Sleep -Milliseconds 500
         [string] $silent = -join @(& (Get-Item Function:\prompt).ScriptBlock)
         $silent | Should -Be 'provider> '
@@ -222,9 +225,9 @@ Describe 'The prompt reads its surface from the document beside the module' {
         # said [Xmip unavailable] for a document it could not read. Reading a
         # published snapshot here loads the TOML reader and the configuration
         # abstractions in the session, which is what a prompt does.
-        [string] $fixture = Join-Path $script:Root `
-            '../operate/dotnet/Xmip.Surface.Test/Fixture/snapshot.xmip'
-        [string] $document = Join-Path $script:Output 'powershell.toml'
+        [string] $fixture = Join-Path -Path $script:Root `
+            -ChildPath '../operate/dotnet/Xmip.Surface.Test/Fixture/snapshot.xmip'
+        [string] $document = Join-Path -Path $script:Output -ChildPath 'powershell.toml'
 
         [Xmip.Surface.SnapshotOperator]::new($fixture).Health('xmip:///').Count | Should -Be 5
         $shipped = [Xmip.Surface.TomlDocument]::Read($document)
@@ -237,8 +240,8 @@ Describe 'The prompt reads its surface from the document beside the module' {
         # 2026-09-18: the owner rolled one cluster and the prompt sat on another,
         # the file the shipped document names. Start-XmipTest now says which
         # file its roll publishes, through this.
-        [string] $fixture = Join-Path $script:Root `
-            '../operate/dotnet/Xmip.Surface.Test/Fixture/snapshot.xmip'
+        [string] $fixture = Join-Path -Path $script:Root `
+            -ChildPath '../operate/dotnet/Xmip.Surface.Test/Fixture/snapshot.xmip'
 
         [Xmip.PowerShell.PromptMonitor]::Follow($fixture)
 
@@ -256,7 +259,7 @@ Describe 'The prompt reads its surface from the document beside the module' {
         # The owner, 2026-09-20: the number has to mean something over time.
         # The interval is the reader's own, between the two publications it
         # saw, because a published snapshot carries no clock for its counts.
-        [string] $moving = Join-Path $TestDrive 'rate.xmip'
+        [string] $moving = Join-Path -Path $TestDrive -ChildPath 'rate.xmip'
         [string] $name = $script:Cluster.Name
         [string] $scope = $script:Cluster.Scope
 
@@ -534,10 +537,10 @@ scope = "$scope/process"
     }
 
     It 'follows one roll and counts the others the session named beside it' {
-        [string] $fixture = Join-Path $script:Root `
-            '../operate/dotnet/Xmip.Surface.Test/Fixture/cluster.xmip'
-        [string] $beside = Join-Path $script:Root `
-            '../operate/dotnet/Xmip.Surface.Test/Fixture/cluster-cl2.xmip'
+        [string] $fixture = Join-Path -Path $script:Root `
+            -ChildPath '../operate/dotnet/Xmip.Surface.Test/Fixture/cluster.xmip'
+        [string] $beside = Join-Path -Path $script:Root `
+            -ChildPath '../operate/dotnet/Xmip.Surface.Test/Fixture/cluster-cl2.xmip'
 
         # Named by the session, never counted from files on disk: a surface is
         # stated (ADR-0052 clause 3). The followed one among them is not an
@@ -578,7 +581,8 @@ scope = "$scope/process"
             [string] $color = [Xmip.Surface.English]::Color($mood)
 
             [Xmip.PowerShell.SegmentRender]::Traffic($mood) |
-                Should -Be ([Xmip.PowerShell.SegmentRender]::Paint($color)) -Because "$mood is $color"
+                Should -Be (
+                    [Xmip.PowerShell.SegmentRender]::Paint($color)) -Because "$mood is $color"
             [Xmip.PowerShell.SegmentRender]::Traffic($mood) |
                 Should -Be $expected["$mood"] -Because "$mood is $color"
         }
@@ -686,8 +690,8 @@ Describe 'The cmdlets read the surface xmip reads' {
     # selection (ScopeSelection) for the executable and this module. Until
     # 2026-09-24 every cmdlet demanded -Library and took a scope literally.
     BeforeAll {
-        [string] $script:Fixture = Join-Path $script:Root `
-            '../operate/dotnet/Xmip.Surface.Test/Fixture/snapshot.xmip'
+        [string] $script:Fixture = Join-Path -Path $script:Root `
+            -ChildPath '../operate/dotnet/Xmip.Surface.Test/Fixture/snapshot.xmip'
     }
 
     It 'names no library as mandatory, and takes the scope first' {
@@ -740,7 +744,8 @@ Describe 'The cmdlets read the surface xmip reads' {
         # gathers, decided by the node's answer and never by its name; each
         # record's Source says who gathered it, in the node's own words.
         # Short, as the local endpoint above.
-        [string] $endpoint = "xmip-pester-gathered-$([guid]::NewGuid().ToString('n').Substring(0, 8))"
+        [string] $endpoint =
+            "xmip-pester-gathered-$([guid]::NewGuid().ToString('n').Substring(0, 8))"
         [string] $reason = ''
         $me = [Xmip.Surface.RuntimeLibrary]::Rules.SecurityRoles.Process([ref] $reason)
         $me | Should -Not -BeNullOrEmpty -Because $reason
@@ -804,7 +809,7 @@ Describe 'The cmdlets read the surface xmip reads' {
     It 'says the cluster as every surface shows it, its short name and its tooltip' {
         # ADR-0028, amendment 2026-11-28: the runtime's rule, read through
         # Xmip.Surface; the module writes none of it.
-        [string] $named = Join-Path $TestDrive 'named.xmip'
+        [string] $named = Join-Path -Path $TestDrive -ChildPath 'named.xmip'
         Set-Content -LiteralPath $named -Value (
             (Get-Content -LiteralPath $script:Fixture -Raw) +
             "`n[cluster]`nshort_name = `"Ab`"`nfile = `"c/a-file.xmip`"`n")
@@ -821,7 +826,7 @@ Describe 'The cmdlets read the surface xmip reads' {
         # amendment 2026-11-11). Said once in observe, read through
         # Xmip.Surface; the module writes none of it.
         [string] $node = "$($script:Cluster.Scope)/node/$script:Receiver"
-        [string] $served = Join-Path $TestDrive 'from-to.xmip'
+        [string] $served = Join-Path -Path $TestDrive -ChildPath 'from-to.xmip'
         @"
 node = "$($script:Cluster.Scope)"
 
@@ -864,7 +869,7 @@ to = "node/$script:Receiver/process/onward"
         # module shows as given and adds nothing to.
         [string] $node = "$($script:Cluster.Scope)/node/$script:Receiver"
         [string] $said = 'started at /in; takes large Messages'
-        [string] $served = Join-Path $TestDrive 'large.xmip'
+        [string] $served = Join-Path -Path $TestDrive -ChildPath 'large.xmip'
         @"
 node = "$($script:Cluster.Scope)"
 
@@ -887,7 +892,7 @@ evidence = "$said"
         # figure's meaning the runtime's (English.Meaning), never the module's.
         [string] $node = "$($script:Cluster.Scope)/node/$script:Sender"
         [string] $pool = "$node/pressure/send-pool"
-        [string] $served = Join-Path $TestDrive 'pressure.xmip'
+        [string] $served = Join-Path -Path $TestDrive -ChildPath 'pressure.xmip'
         @"
 node = "$($script:Cluster.Scope)"
 
@@ -934,8 +939,8 @@ scope = "$pool"
         # 2026-09-26: the module had no row and no figure, and Get-XmipHealth
         # answered with every leaf beneath a scope. Get-XmipScope is the row
         # xmip show and list render; a row's Worst is the next step.
-        [string] $cluster = Join-Path $script:Root `
-            '../operate/dotnet/Xmip.Surface.Test/Fixture/cluster.xmip'
+        [string] $cluster = Join-Path -Path $script:Root `
+            -ChildPath '../operate/dotnet/Xmip.Surface.Test/Fixture/cluster.xmip'
         # The fixture is the test cluster's; its sending node holds the cause.
         [string] $leaf = "$($script:Cluster.Scope)/node/$script:Sender/send/tcp/json"
 
@@ -966,8 +971,8 @@ scope = "$pool"
         # The owner, 2026-11-12: "what are nodes purpose". The words are the
         # runtime's (node::NodeRole::purpose), through Xmip.Surface's English;
         # the fixture's receiving node publishes that it declares receiving.
-        [string] $cluster = Join-Path $script:Root `
-            '../operate/dotnet/Xmip.Surface.Test/Fixture/cluster.xmip'
+        [string] $cluster = Join-Path -Path $script:Root `
+            -ChildPath '../operate/dotnet/Xmip.Surface.Test/Fixture/cluster.xmip'
         [string] $node = "$($script:Cluster.Scope)/node/$script:Receiver"
 
         $row = Get-XmipScope -Snapshot $cluster -Scope $node
@@ -989,9 +994,9 @@ scope = "$pool"
             $script:Module.ExportedCmdlets[$name].Parameters.Keys | Should -Contain 'Follow'
         }
 
-        [string] $moving = Join-Path $TestDrive 'follow.xmip'
+        [string] $moving = Join-Path -Path $TestDrive -ChildPath 'follow.xmip'
         Copy-Item -LiteralPath $script:Fixture -Destination $moving
-        [string] $manifest = Join-Path $script:Output 'Xmip.PowerShell.psd1'
+        [string] $manifest = Join-Path -Path $script:Output -ChildPath 'Xmip.PowerShell.psd1'
 
         $shell = [PowerShell]::Create()
         $said = [System.Management.Automation.PSDataCollection[psobject]]::new()
@@ -1046,14 +1051,14 @@ observed_unix_nanos = 1789111688000000000
     }
 
     It 'says nothing at a scope in the words xmip uses' {
-        Get-XmipHealth -Snapshot $script:Fixture -Scope $script:Nowhere `
-            -ErrorAction SilentlyContinue -ErrorVariable failure | Out-Null
+        $null = Get-XmipHealth -Snapshot $script:Fixture -Scope $script:Nowhere `
+            -ErrorAction SilentlyContinue -ErrorVariable failure
 
         $failure[0].Exception.Message | Should -BeLike "Nothing at $script:Nowhere (SNAPSHOT*"
     }
 
     It 'ends with the reason when the surface named does not answer' {
-        [string] $missing = Join-Path $TestDrive 'no-such-snapshot.xmip'
+        [string] $missing = Join-Path -Path $TestDrive -ChildPath 'no-such-snapshot.xmip'
 
         { Get-XmipHealth -Snapshot $missing -Scope 'xmip:///' -ErrorAction Stop } |
             Should -Throw -ExpectedMessage '*no file at*'
@@ -1083,7 +1088,7 @@ observed_unix_nanos = 1789111688000000000
     }
 
     It 'ends with the reason when the runtime to validate against does not load' {
-        [string] $missing = Join-Path $TestDrive 'no-such-xmip-runtime.dll'
+        [string] $missing = Join-Path -Path $TestDrive -ChildPath 'no-such-xmip-runtime.dll'
 
         { Test-XmipNodeConfiguration -Library $missing -Path $script:Fixture -ErrorAction Stop } |
             Should -Throw -ExpectedMessage '*no runtime library at*'
@@ -1094,17 +1099,21 @@ Describe 'Get-XmipModuleDescriptor' {
     It 'writes an error rather than throwing when the library is not there' {
         # An operator probing a path that does not exist gets a record they
         # can inspect, and the pipeline survives to probe the next one.
-        [string] $missing = Join-Path $TestDrive 'no-such-xmip-module.dll'
+        [string] $missing = Join-Path -Path $TestDrive -ChildPath 'no-such-xmip-module.dll'
 
         { Get-XmipModuleDescriptor -Library $missing -ErrorAction SilentlyContinue -ErrorVariable failure } |
             Should -Not -Throw
     }
 
     It 'reports the path it was asked about' {
-        [string] $missing = Join-Path $TestDrive 'no-such-xmip-module.dll'
+        [string] $missing = Join-Path -Path $TestDrive -ChildPath 'no-such-xmip-module.dll'
 
-        Get-XmipModuleDescriptor -Library $missing -ErrorAction SilentlyContinue -ErrorVariable failure |
-            Out-Null
+        [hashtable] $asked = @{
+            Library       = $missing
+            ErrorAction   = 'SilentlyContinue'
+            ErrorVariable = 'failure'
+        }
+        $null = Get-XmipModuleDescriptor @asked
 
         $failure.Count | Should -BeGreaterThan 0
         $failure[0].TargetObject | Should -BeLike '*no-such-xmip-module.dll'
@@ -1117,8 +1126,8 @@ Describe 'Every failure and every act is audited' {
     # The module's document names no AuditDirectory, so the capability reads
     # XMIP_AUDIT_DIRECTORY, set here for this process alone.
     BeforeAll {
-        [string] $script:Fixture = Join-Path $script:Root `
-            '../operate/dotnet/Xmip.Surface.Test/Fixture/snapshot.xmip'
+        [string] $script:Fixture = Join-Path -Path $script:Root `
+            -ChildPath '../operate/dotnet/Xmip.Surface.Test/Fixture/snapshot.xmip'
         $script:WasAuditing = $env:XMIP_AUDIT_DIRECTORY
     }
 
@@ -1134,11 +1143,12 @@ Describe 'Every failure and every act is audited' {
     }
 
     It 'records a non-terminating error as a failure of the cmdlet' {
-        [string] $missing = Join-Path $TestDrive 'no-such-xmip-module.dll'
+        [string] $missing = Join-Path -Path $TestDrive -ChildPath 'no-such-xmip-module.dll'
 
-        Get-XmipModuleDescriptor -Library $missing -ErrorAction SilentlyContinue | Out-Null
+        $null = Get-XmipModuleDescriptor -Library $missing -ErrorAction SilentlyContinue
 
-        [string] $text = Get-Content -LiteralPath (Join-Path $script:Audit 'audit.toml') -Raw
+        [string] $text =
+            Get-Content -LiteralPath (Join-Path -Path $script:Audit -ChildPath 'audit.toml') -Raw
         $text | Should -BeLike '*`[`[record`]`]*'
         $text | Should -BeLike '*program = "Xmip.PowerShell"*'
         $text | Should -BeLike '*action = "Get-XmipModuleDescriptor"*'
@@ -1147,21 +1157,23 @@ Describe 'Every failure and every act is audited' {
     }
 
     It 'records a terminating error once' {
-        [string] $missing = Join-Path $TestDrive 'no-such-snapshot.xmip'
+        [string] $missing = Join-Path -Path $TestDrive -ChildPath 'no-such-snapshot.xmip'
 
         { Get-XmipHealth -Snapshot $missing -Scope 'xmip:///' -ErrorAction Stop } | Should -Throw
 
-        [string] $text = Get-Content -LiteralPath (Join-Path $script:Audit 'audit.toml') -Raw
+        [string] $text =
+            Get-Content -LiteralPath (Join-Path -Path $script:Audit -ChildPath 'audit.toml') -Raw
         $text | Should -BeLike '*action = "Get-XmipHealth"*'
         $text | Should -BeLike '*phase = "Failure"*'
         ([regex]::Matches($text, '\[\[record\]\]')).Count | Should -Be 1
     }
 
     It 'records an act as it begins, and its refusal as a failure' {
-        Suspend-XmipScope -Snapshot $script:Fixture -Scope "xmip:///$script:Receiver" `
-            -ErrorAction SilentlyContinue | Out-Null
+        $null = Suspend-XmipScope -Snapshot $script:Fixture -Scope "xmip:///$script:Receiver" `
+            -ErrorAction SilentlyContinue
 
-        [string] $text = Get-Content -LiteralPath (Join-Path $script:Audit 'audit.toml') -Raw
+        [string] $text =
+            Get-Content -LiteralPath (Join-Path -Path $script:Audit -ChildPath 'audit.toml') -Raw
         $text | Should -BeLike '*action = "Suspend-XmipScope"*'
         $text | Should -BeLike '*phase = "Begin"*'
         $text | Should -BeLike '*phase = "Failure"*'
@@ -1183,8 +1195,8 @@ Describe 'Get-XmipAudit reads the audit the module writes' {
         $env:XMIP_AUDIT_DIRECTORY = $script:Read
 
         # One failure recorded by a cmdlet, as any operator's would be.
-        [string] $missing = Join-Path $TestDrive 'no-such-xmip-module.dll'
-        Get-XmipModuleDescriptor -Library $missing -ErrorAction SilentlyContinue | Out-Null
+        [string] $missing = Join-Path -Path $TestDrive -ChildPath 'no-such-xmip-module.dll'
+        $null = Get-XmipModuleDescriptor -Library $missing -ErrorAction SilentlyContinue
     }
 
     AfterEach {
@@ -1214,7 +1226,7 @@ Describe 'Get-XmipAudit reads the audit the module writes' {
     }
 
     It 'says a write left unfinished apart from the chain, and FAILED once sealed' {
-        [string] $file = Join-Path $script:Read 'audit.toml'
+        [string] $file = Join-Path -Path $script:Read -ChildPath 'audit.toml'
         [System.IO.File]::AppendAllText($file, "[[record]]`naudit_id = `"0")
 
         $open = @(Get-XmipAudit -Program 'Xmip.PowerShell' -Verify)
@@ -1225,8 +1237,8 @@ Describe 'Get-XmipAudit reads the audit the module writes' {
         $open[1].Said | Should -BeLike 'UNFINISHED: *'
 
         # Any cmdlet's record is the next append, which seals it.
-        Get-XmipModuleDescriptor -Library 'no-such-xmip-module.dll' `
-            -ErrorAction SilentlyContinue | Out-Null
+        $null = Get-XmipModuleDescriptor -Library 'no-such-xmip-module.dll' `
+            -ErrorAction SilentlyContinue
         $sealed = @(Get-XmipAudit -Program 'Xmip.PowerShell' -Verify)
         $sealed[0].Whole | Should -BeTrue -Because $sealed[0].Said
         $sealed[1].Sealed | Should -BeTrue
@@ -1241,8 +1253,8 @@ Describe 'Get-XmipAudit reads the audit the module writes' {
     }
 
     It 'pages with -First and -Skip and counts with -IncludeTotalCount' {
-        Get-XmipModuleDescriptor -Library 'no-such-xmip-module.dll' `
-            -ErrorAction SilentlyContinue | Out-Null
+        $null = Get-XmipModuleDescriptor -Library 'no-such-xmip-module.dll' `
+            -ErrorAction SilentlyContinue
 
         $page = @(Get-XmipAudit -First 1 -IncludeTotalCount)
 
@@ -1277,8 +1289,9 @@ Describe 'Get-XmipEventSubscription lists the Event subscriptions, which Invoke-
     # third.
     BeforeAll {
         $script:Place = Join-Path -Path $TestDrive -ChildPath 'event-subscriptions'
-        $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
-        New-Item -ItemType Directory -Path $script:Place | Out-Null
+        $script:Published =
+            Join-Path -Path $script:Place -ChildPath "$($script:Cluster.Name)-snapshot.xmip"
+        $null = New-Item -ItemType Directory -Path $script:Place
         Set-Content -LiteralPath $script:Published -Value @(
             "node = `"$($script:Cluster.Scope)`""
             '[[event_subscriptions]]'
@@ -1332,8 +1345,8 @@ Describe 'Get-XmipEventSubscription lists the Event subscriptions, which Invoke-
         "$($unheard[0])" |
             Should -Be ("$($script:Cluster.Nodes[0]): not hearing $($script:At[2]) since " +
                 '2026-09-21T14:13:20Z: connection refused')
-        @(Get-XmipEventSubscription -Snapshot $script:Published -Location $script:At[1] `
-                -WarningVariable 'elsewhere' -WarningAction 'SilentlyContinue') | Out-Null
+        $null = @(Get-XmipEventSubscription -Snapshot $script:Published -Location $script:At[1] `
+                -WarningVariable 'elsewhere' -WarningAction 'SilentlyContinue')
         @($elsewhere).Count | Should -Be 0
     }
 
@@ -1367,8 +1380,9 @@ Describe 'Get-XmipSubscription lists the Subscriptions, which Invoke-XmipAction 
     # configuration adds and removes a Subscription.
     BeforeAll {
         $script:Place = Join-Path -Path $TestDrive -ChildPath 'subscriptions'
-        $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
-        New-Item -ItemType Directory -Path $script:Place | Out-Null
+        $script:Published =
+            Join-Path -Path $script:Place -ChildPath "$($script:Cluster.Name)-snapshot.xmip"
+        $null = New-Item -ItemType Directory -Path $script:Place
 
         function Get-Entry {
             param (
@@ -1467,8 +1481,9 @@ Describe 'Get-XmipDeadMessage lists and opens the Dead Message Queues' {
     # action, taken by Invoke-XmipAction (amendment 2026-12-09).
     BeforeAll {
         $script:Place = Join-Path -Path $TestDrive -ChildPath 'dead'
-        $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
-        New-Item -ItemType Directory -Path $script:Place | Out-Null
+        $script:Published =
+            Join-Path -Path $script:Place -ChildPath "$($script:Cluster.Name)-snapshot.xmip"
+        $null = New-Item -ItemType Directory -Path $script:Place
 
         function Get-Entry {
             param ([string] $Node, [string] $Message, [int] $Sequence, [string[]] $Rest)
@@ -1564,8 +1579,9 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
     # Work Process is a Journey, resumed or dismissed by Invoke-XmipAction.
     BeforeAll {
         $script:Place = Join-Path -Path $TestDrive -ChildPath 'instances'
-        $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
-        New-Item -ItemType Directory -Path $script:Place | Out-Null
+        $script:Published =
+            Join-Path -Path $script:Place -ChildPath "$($script:Cluster.Name)-snapshot.xmip"
+        $null = New-Item -ItemType Directory -Path $script:Place
 
         Set-Content -LiteralPath $script:Published -Value @(
             "node = `"$($script:Cluster.Scope)`""
@@ -1698,10 +1714,11 @@ Describe 'Get-XmipScope lists the Messages that failed, which Invoke-XmipAction 
     # by Invoke-XmipAction on what the scope's cmdlet lists.
     BeforeAll {
         $script:Place = Join-Path -Path $TestDrive -ChildPath 'message'
-        $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
+        $script:Published =
+            Join-Path -Path $script:Place -ChildPath "$($script:Cluster.Name)-snapshot.xmip"
         $script:Sending = "$($script:Cluster.Scope)/node/$($script:Sender)"
         $script:Port = "$($script:Sending)/send/invoices"
-        New-Item -ItemType Directory -Path $script:Place | Out-Null
+        $null = New-Item -ItemType Directory -Path $script:Place
 
         Set-Content -LiteralPath $script:Published -Value @(
             "node = `"$($script:Cluster.Scope)`""
@@ -1801,8 +1818,9 @@ Describe 'Invoke-XmipAction takes the action of the type of what is piped in' {
     # declines every action in its words (ADR-0014, amendment 2026-11-13).
     BeforeAll {
         $script:Place = Join-Path -Path $TestDrive -ChildPath 'actions'
-        $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
-        New-Item -ItemType Directory -Path $script:Place | Out-Null
+        $script:Published =
+            Join-Path -Path $script:Place -ChildPath "$($script:Cluster.Name)-snapshot.xmip"
+        $null = New-Item -ItemType Directory -Path $script:Place
         Set-Content -LiteralPath $script:Published -Value @(
             "node = `"$($script:Cluster.Scope)`""
             '[[dead_messages]]'
@@ -1926,9 +1944,9 @@ Describe 'New-XmipCertificate makes and signs a person''s certificate' {
                 $true, $false, 0, $true))
         $authority = $root.CreateSelfSigned(
             [DateTimeOffset]::UtcNow.AddMinutes(-5), [DateTimeOffset]::UtcNow.AddDays(1))
-        Set-Content -LiteralPath (Join-Path $kept 'authority.pem') `
+        Set-Content -LiteralPath (Join-Path -Path $kept -ChildPath 'authority.pem') `
             -Value $authority.ExportCertificatePem()
-        Set-Content -LiteralPath (Join-Path $kept 'authority.key') `
+        Set-Content -LiteralPath (Join-Path -Path $kept -ChildPath 'authority.key') `
             -Value $key.ExportPkcs8PrivateKeyPem()
         # The node's slice, signed by that authority through
         # xmip_cluster_signed_slice_v1, as a cluster's file declares it.
@@ -2109,8 +2127,8 @@ Describe 'Set-XmipSecret sets a secret through a node and lists them, never a va
     # operate listener. One cmdlet for the noun, listing a parameter on it.
     BeforeAll {
         $script:SecretPlace = Join-Path -Path $TestDrive -ChildPath 'secret'
-        $script:SecretSnapshot = Join-Path $script:SecretPlace 'snapshot.xmip'
-        New-Item -ItemType Directory -Path $script:SecretPlace | Out-Null
+        $script:SecretSnapshot = Join-Path -Path $script:SecretPlace -ChildPath 'snapshot.xmip'
+        $null = New-Item -ItemType Directory -Path $script:SecretPlace
         Set-Content -LiteralPath $script:SecretSnapshot -Value "node = `"$($script:Cluster.Scope)`""
     }
 
@@ -2126,7 +2144,8 @@ Describe 'Set-XmipSecret sets a secret through a node and lists them, never a va
     }
 
     It 'is refused in words by a surface that reaches no node, and -WhatIf sets nothing' {
-        [securestring] $drawn = ConvertTo-SecureString -String ([System.Guid]::NewGuid().ToString()) `
+        [securestring] $drawn = ConvertTo-SecureString -String (
+            [System.Guid]::NewGuid().ToString()) `
             -AsPlainText -Force
         Set-XmipSecret -Snapshot $script:SecretSnapshot -Name 'partner-x' -Kind 'password' `
             -Value $drawn -WhatIf | Should -BeNullOrEmpty

@@ -55,7 +55,7 @@ param(
     [string] $Destination
 )
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 [string] $script:Maml = 'http://schemas.microsoft.com/maml/2004/10'
@@ -84,19 +84,19 @@ function ConvertTo-Paragraph {
             # Text, and the white space between two elements, which is a space.
             if ($child -is [System.Xml.XmlCharacterData] -and
                 $child -isnot [System.Xml.XmlComment]) {
-                [void] $current.Append($child.Value)
+                $null = $current.Append($child.Value)
             }
         } elseif ($child.LocalName -in 'para', 'list', 'item') {
             ConvertFrom-Said -Text $current.ToString()
-            [void] $current.Clear()
+            $null = $current.Clear()
             ConvertTo-Paragraph -Node $child
         } elseif ($child.LocalName -in 'see', 'seealso') {
             [string] $named = $child.GetAttribute('cref') -replace '^.*[.:]', ''
-            [void] $current.Append(($child.InnerText ? $child.InnerText : $named))
+            $null = $current.Append(($child.InnerText ? $child.InnerText : $named))
         } elseif ($child.LocalName -in 'paramref', 'typeparamref') {
-            [void] $current.Append($child.GetAttribute('name'))
+            $null = $current.Append($child.GetAttribute('name'))
         } else {
-            [void] $current.Append($child.InnerText)
+            $null = $current.Append($child.InnerText)
         }
     }
 
@@ -379,4 +379,4 @@ try {
     $writer.Dispose()
 }
 
-Write-Verbose "Wrote the help of $($cmdlets.Count) cmdlets to $Destination."
+Write-Verbose -Message "Wrote the help of $($cmdlets.Count) cmdlets to $Destination."
