@@ -2093,11 +2093,42 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
         [Xmip.PowerShell.ReportWords] $words = [Xmip.PowerShell.ReportWords]::new()
         $words.CompleteArgument('Get-XmipReport', 'Name', '', $null, @{}).ListItemText |
             Should -Be $script:Reports.Name
-        $words.CompleteArgument(
-            'Get-XmipReport', 'Parameter', '', $null, @{ Name = $script:Quest.Name }).CompletionText |
-            Should -Be $script:Quest.Parameter.Choices
+        [object[]] $offered = @($words.CompleteArgument(
+                'Get-XmipReport', 'Parameter', '', $null, @{ Name = $script:Quest.Name }))
+        $offered.ListItemText | Should -Be $script:Quest.Parameter.Choices
+        # A choice holding a space is offered quoted, so Tab gives a line
+        # that reads.
+        foreach ($choice in $offered) {
+            [string] $quoted = if ($choice.ListItemText -match ' ') {
+                "'$($choice.ListItemText)'"
+            }
+            else {
+                $choice.ListItemText
+            }
+            $choice.CompletionText | Should -Be $quoted
+        }
         (Get-Command -Name Get-XmipReport).Parameters['Name'].Attributes |
             Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] } |
             Should -BeNullOrEmpty
+    }
+
+    It 'probes for every choice its entry names, by that name, and says a record behind it' {
+        # Every regulation the runtime lists is named where the module says
+        # what the cmdlet takes, so the help says what Tab offers.
+        [string] $help = [System.IO.File]::ReadAllText(
+            (Join-Path -Path $PSScriptRoot -ChildPath '../README.md')) -replace '\s+', ' '
+        [object[]] $records = @(foreach ($choice in $script:Quest.Parameter.Choices) {
+                $help.Contains("``$choice``") | Should -BeTrue -Because "the help names $choice"
+                [hashtable] $probing = $script:Probing.Clone()
+                $probing.Parameter = $choice
+                $opened = Get-XmipReport @probing
+                $opened.Parameter | Should -Be $choice
+                foreach ($row in $opened.Rows) {
+                    (Get-XmipReport @probing -Row $row.Name).Behind |
+                        Where-Object -Property Kind -EQ 'record'
+                }
+            })
+        $records.Count | Should -BeGreaterThan 0
+        $records | ForEach-Object { [string] $_ | Should -BeLike 'record: *' }
     }
 }
