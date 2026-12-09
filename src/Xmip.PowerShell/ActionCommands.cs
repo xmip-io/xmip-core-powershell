@@ -30,7 +30,9 @@ namespace Xmip.PowerShell;
 /// where it is not, nothing done, and acts, audited there with who acted.
 /// One <see cref="ObjectActed"/> per object comes out, in the order piped
 /// in; one refused or greyed is also written as a non-terminating
-/// error.</para>
+/// error. A surface that declines every act, a snapshot, says so first as a
+/// warning in its own words, -WhatIf included, and then declines each
+/// object.</para>
 /// </remarks>
 [Cmdlet(
     VerbsLifecycle.Invoke, "XmipAction",
@@ -97,6 +99,15 @@ public sealed class InvokeXmipActionCommand : XmipSurfaceCommand
         try
         {
             ObjectActed?[] answered = new ObjectActed?[_objects.Count];
+
+            // A surface that declines every act says so first, in its own
+            // words, before -WhatIf or -Confirm offers an act it would only
+            // decline: read from what it says it takes, never its kind
+            // (IOperatorSurface.Declines; ADR-0052, amendment 2026-12-09).
+            if (_objects.Count > 0 && Surface.Declines is { Length: > 0 } declines)
+            {
+                WriteWarning(declines);
+            }
 
             foreach (IGrouping<ushort, int> group in Enumerable.Range(0, _objects.Count)
                 .GroupBy(at => _objects[at].TypeNumber))

@@ -109,7 +109,10 @@ on (ADR-0014, amendment 2026-11-13). A taken act emits its record with
 `Outcome` `Taken`; one that node has not taken yet emits it `Asked`, with a
 warning carrying the node's sentence: it takes it as soon as it runs, and
 the act never expires. A refused one is an error carrying the sentence.
-Every act over `-Snapshot` is declined in one sentence. `-Who` names who
+Every act over `-Snapshot` is declined in one sentence, which
+`Invoke-XmipAction` says first as a warning, `-WhatIf` included, before it
+offers an act the snapshot would only decline: read from what the surface
+says it takes (`IOperatorSurface.Declines`), never its kind. `-Who` names who
 acts, else the user the session runs as (`ScopeOperation.Who`, the rule
 `xmip --who` and the GUI follow); over `-Remote` the node takes the act as
 the certificate's subject, over `-Local` as the user the session runs as,

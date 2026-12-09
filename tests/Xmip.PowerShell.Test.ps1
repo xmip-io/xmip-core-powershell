@@ -1790,6 +1790,19 @@ Describe 'Invoke-XmipAction takes the action of the type of what is piped in' {
         }
     }
 
+    It 'says first, under -WhatIf as well, that a snapshot declines every act, in its words' {
+        # The demo of 2026-12-09 found acts offered over a snapshot that it
+        # only declines. The surface says so before -WhatIf or -Confirm
+        # offers one, read from what it takes, never its kind
+        # (IOperatorSurface.Declines).
+        @(Get-XmipSubscription -Snapshot $script:Published |
+                Invoke-XmipAction -Snapshot $script:Published -Action 'Pause' -WhatIf `
+                    -ErrorAction Stop -WarningAction SilentlyContinue `
+                    -WarningVariable 'said').Count | Should -Be 0
+        @($said | ForEach-Object { $_.Message }) |
+            Should -Be @([Xmip.Surface.SnapshotOperator]::NotActed)
+    }
+
     It 'acts on each type apart, one object out per object, in the order piped in' {
         [object[]] $found = @(
             Get-XmipSubscription -Snapshot $script:Published
