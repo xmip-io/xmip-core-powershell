@@ -20,6 +20,19 @@ namespace Xmip.PowerShell;
 /// Pause</c> or <c>-Action Resume</c>, the one cmdlet that acts on any
 /// object.
 /// </remarks>
+/// <example>
+/// <code>Get-XmipSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Every Subscription the node routes by, with its filter and where
+/// it leads.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; -Name edi `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt; |
+///     Invoke-XmipAction -Action Pause -Who alice -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Pauses the Subscription edi on the node: it holds what it matches and
+/// picks nothing up until it is resumed.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "XmipSubscription")]
 [OutputType(typeof(SubscriptionRecord))]
 public sealed class GetXmipSubscriptionCommand : XmipSurfaceCommand

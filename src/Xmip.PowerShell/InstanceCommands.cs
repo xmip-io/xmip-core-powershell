@@ -27,9 +27,28 @@ namespace Xmip.PowerShell;
 /// Resume</c> or <c>-Action Dismiss</c>; its Journey is the record's
 /// <c>FailedBy</c>. Which a call
 /// selects is <see cref="WorkProcessInstanceQuery"/>'s, the one every .NET
-/// surface asks. Objects out: <see cref="WorkProcessInstanceRecord"/>, opened
-/// with <c>Format-List</c>, or <see cref="FailedMessageRecord"/>.
+/// surface asks. Objects out: <see cref="WorkProcessInstanceRecord"/>, a table,
+/// one named by <c>-Instance</c> opened as a list of everything it holds, or
+/// <see cref="FailedMessageRecord"/>.
 /// </remarks>
+/// <example>
+/// <code>Get-XmipInstance -WorkProcess 'Order in parts' `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>The Instances of the Work Process Order in parts on every node that
+/// runs it, newest started first.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipInstance -Instance 0199c3d2-6a10-7c44-9e21-5b8f0d3a7e19 `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>That Instance opened: its values, each Correlation it holds a key in
+/// and its history of Messages.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipInstance -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; -FailedMessage `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>The Messages that failed in the queue of each Work Process the node
+/// runs, each with the Journey to retry or dismiss.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "XmipInstance", DefaultParameterSetName = ListSet)]
 [OutputType(typeof(WorkProcessInstanceRecord), ParameterSetName = [ListSet])]
 [OutputType(typeof(FailedMessageRecord), ParameterSetName = [FailedSet])]
@@ -56,8 +75,8 @@ public sealed class GetXmipInstanceCommand : XmipSurfaceCommand
     public string? Location { get; set; }
 
     /// <summary>
-    /// <para type="description">One Instance, by its identifier: opened with
-    /// Format-List, its values and its history of Messages.</para>
+    /// <para type="description">One Instance, by its identifier: opened, its
+    /// values and its history of Messages shown as a list.</para>
     /// </summary>
     [Parameter(ParameterSetName = ListSet)]
     public string? Instance { get; set; }
@@ -146,7 +165,16 @@ public sealed class GetXmipInstanceCommand : XmipSurfaceCommand
         {
             foreach ((_, WorkProcessInstanceRecord one) in ordered)
             {
-                WriteObject(one);
+                // One Instance named is opened, as xmip instances --instance
+                // shows it.
+                if (Instance is { Length: > 0 })
+                {
+                    WriteOpened(one);
+                }
+                else
+                {
+                    WriteObject(one);
+                }
             }
         }
 

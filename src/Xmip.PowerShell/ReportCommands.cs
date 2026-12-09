@@ -35,6 +35,17 @@ namespace Xmip.PowerShell;
 /// <see cref="ReportRow"/> objects, or with -Row the
 /// <see cref="ReportFull"/> row in full.
 /// </remarks>
+/// <example>
+/// <code>Get-XmipReport</code>
+/// <para>Every Report, quick or taking longer, and where each is
+/// opened.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipReport -Name Regulation -Configuration cluster.xmip -Node &lt;node&gt; `
+///     -Parameter GDPR</code>
+/// <para>The Regulation Report for GDPR, its Quest probing the node's slice
+/// of cluster.xmip and changing nothing.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "XmipReport", DefaultParameterSetName = ListSet)]
 [OutputType(typeof(ReportEntry), ParameterSetName = [ListSet])]
 [OutputType(typeof(ReportProbed), typeof(ReportFull), ParameterSetName = [OpenSet])]

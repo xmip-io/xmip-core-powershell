@@ -129,6 +129,34 @@ Describe 'The module loads and exports what it says' {
         }
     }
 
+    It 'gives every cmdlet help: a synopsis, a description, its parameters and an example' {
+        # The build writes it from the cmdlets' doc comments, beside the
+        # assembly (build/New-CmdletHelp.ps1). Until 2026-12-09 there was
+        # none, and Get-Help said each cmdlet's syntax and 'REMARKS None'.
+        Join-Path -Path $script:Output -ChildPath 'Xmip.PowerShell.dll-Help.xml' |
+            Should -Exist
+
+        foreach ($name in $script:Module.ExportedCmdlets.Keys) {
+            $help = Get-Help -Name $name -Full
+
+            # Where no help is found, the synopsis is the syntax line.
+            [string] $synopsis = $help.Synopsis
+            $synopsis | Should -Not -BeNullOrEmpty -Because $name
+            $synopsis | Should -Not -BeLike "$name *" -Because "$name has a synopsis"
+            ($help.description | Out-String).Trim() | Should -Not -BeNullOrEmpty -Because $name
+            @($help.examples.example).Count | Should -BeGreaterThan 0 -Because $name
+            [string] $code = @($help.examples.example)[0].code
+            $code | Should -BeLike "$name*" -Because "$name's first example runs it"
+
+            # A cmdlet that takes none, Get-XmipAbi, has no parameter list.
+            $listed = $help.parameters.PSObject.Properties['parameter']
+            foreach ($parameter in @(if ($listed) { $listed.Value })) {
+                ($parameter.description | Out-String).Trim() |
+                    Should -Not -BeNullOrEmpty -Because "$name -$($parameter.name)"
+            }
+        }
+    }
+
     It 'has a table view for every object a cmdlet hands the operator' {
         # ADR-0014: every operator object is typed and has a table view. An
         # object with more than four properties and none is a vertical list.
@@ -1494,7 +1522,13 @@ Describe 'Get-XmipDeadMessage lists and opens the Dead Message Queues' {
         $one.Validation[0].Key | Should -Be 'schema'
         $one.Promoted[0].Value | Should -Be 'Invoice'
         $one.Declines.Key | Should -Be @('structured', 'edi')
-        ($one | Format-List | Out-String) | Should -BeLike '*edi: paused*'
+        # Opened by default, as xmip dead-messages --message shows it: its
+        # own type name chooses the list, and a listing stays a table.
+        $one.PSObject.TypeNames[0] | Should -BeExactly 'Xmip.Operate.DeadMessageRecord#Opened'
+        ($one | Out-String) | Should -BeLike '*edi: paused*'
+        ($one | Out-String) | Should -BeLike '*GateVerdicts*'
+        (Get-XmipDeadMessage -Snapshot $script:Published -Location $script:At[0] |
+            Out-String) | Should -Not -BeLike '*GateVerdicts*'
     }
 
     It 'takes no act: a Message''s Replay is Invoke-XmipAction''s, and -WhatIf is honored' {
@@ -1621,7 +1655,11 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
 
         $one.Correlations[0].Value | Should -Be 'A-1001'
         $one.History[0].What | Should -Be 'started'
-        ($one | Format-List | Out-String) | Should -BeLike '*Delivered = 1*'
+        # Opened by default, as xmip instances --instance shows it.
+        $one.PSObject.TypeNames[0] |
+            Should -BeExactly 'Xmip.Operate.WorkProcessInstanceRecord#Opened'
+        ($one | Out-String) | Should -BeLike '*Delivered = 1*'
+        ($one | Out-String) | Should -BeLike '*History*started*'
 
         $refusal = {
             Get-XmipInstance -Snapshot $script:Published -Instance 'none' -ErrorAction Stop

@@ -27,6 +27,18 @@ namespace Xmip.PowerShell;
 /// Resume</c> or <c>-Action Remove</c>, the one cmdlet that acts on any
 /// object.
 /// </remarks>
+/// <example>
+/// <code>Get-XmipEventSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Every Event subscription the node holds.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipEventSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; -Id 2 `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt; |
+///     Invoke-XmipAction -Action Pause -Who alice -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Pauses Event subscription 2 on the node: it keeps queuing and hands
+/// nothing over until it is resumed.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "XmipEventSubscription")]
 [OutputType(typeof(EventSubscriptionRecord))]
 public sealed class GetXmipEventSubscriptionCommand : XmipSurfaceCommand
