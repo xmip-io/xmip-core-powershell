@@ -5,19 +5,21 @@ using Xmip.Surface;
 namespace Xmip.PowerShell;
 
 /// <summary>
-/// <para type="synopsis">The Instances of each Work Process, one opened with
-/// its history of Messages, and the Messages that failed in its
-/// queue.</para>
+/// <para type="synopsis">The Instances of each Work Process, Receive Location
+/// and Send Location, one opened with its history of Messages, and the Messages
+/// that failed in its queue.</para>
 /// </summary>
 /// <remarks>
-/// One cmdlet for the noun (runtime-model.md section 22; ADR-0066, amendment
-/// 2026-11-25), as <c>xmip instances</c> takes it: each Instance headed by
-/// its kind, its Work Process's name, then its identifier, its
+/// One cmdlet for the noun (runtime-model.md section 22; ADR-0066, amendments
+/// 2026-11-25 and 2026-12-09), as <c>xmip instances</c> takes it: each
+/// Instance headed by its kind, its Definition's name, then its identifier, its
 /// <c>Heading</c>, with what each part is beside it, its
 /// <c>HeadingTitle</c> (ADR-0066, amendment 2026-12-08); running, waiting
 /// for a Message of its key until its deadline, failed with its code and
 /// why, dismissed or completed, with when it started, how long it ran, its
-/// own values and turns. Every Instance chosen is written newest started
+/// own values and its path: each node a Message of it took a step on, its
+/// <c>PathShown</c>, each step in words its <c>PathTitle</c>; <c>-Kind</c>
+/// chooses one kind. Every Instance chosen is written newest started
 /// first, across Work Processes and nodes, or as <c>-Sort</c> and
 /// <c>-Order</c> ask, the identifier breaking a tie (ADR-0066, amendment
 /// 2026-12-08; the owner: "The instances, sorted by id does not help"). An
@@ -39,11 +41,19 @@ public sealed class GetXmipInstanceCommand : XmipSurfaceCommand
     private const string FailedSet = "Failed";
 
     /// <summary>
-    /// <para type="description">One Work Process, by its configured name.
-    /// Omitted, every one.</para>
+    /// <para type="description">One Definition, by its configured name: a Work
+    /// Process, a Receive Location or a Send Location. Omitted, every one.</para>
     /// </summary>
     [Parameter(Position = 0)]
     public string? WorkProcess { get; set; }
+
+    /// <summary>
+    /// <para type="description">One kind of Instance: work-process,
+    /// receive-location or send-location, the runtime's word; it refuses another.
+    /// Omitted, every kind.</para>
+    /// </summary>
+    [Parameter]
+    public string? Kind { get; set; }
 
     /// <summary>
     /// <para type="description">Where the drill stands: a cluster, such as
@@ -95,6 +105,7 @@ public sealed class GetXmipInstanceCommand : XmipSurfaceCommand
         return new WorkProcessInstanceQuery
         {
             Location = Location,
+            Kind = Kind,
             WorkProcess = WorkProcess,
             Instance = Instance,
             Sort = Sort,
@@ -129,7 +140,7 @@ public sealed class GetXmipInstanceCommand : XmipSurfaceCommand
         foreach (WorkProcessInstances process in chosen)
         {
             WriteVerbose(
-                $"{process.Node} Work Process {process.WorkProcess}: "
+                $"{process.Node} {process.KindName} {process.WorkProcess}: "
                 + $"{process.Instances.Count} Instance(s), {process.FailedCount} failed in its "
                 + "queue");
 

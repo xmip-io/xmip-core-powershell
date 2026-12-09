@@ -245,28 +245,37 @@ views ask.
 
 ```powershell
 Get-XmipInstance -WorkProcess <name> -Location <scope> -Instance <id>
+Get-XmipInstance -Kind <work-process|receive-location|send-location>
 Get-XmipInstance -Sort <name|state|started|duration> -Order <ascending|descending>
 Get-XmipInstance -FailedMessage
 ```
 
-`Get-XmipInstance` lists the Instances of each Work Process
-(runtime-model.md section 22; ADR-0066, amendment 2026-11-25), the newest
-twenty of each that a node publishes: each `WorkProcessInstanceRecord` with
-its node, Work Process and identifier, its `Heading` — its kind, its Work
-Process's name, then its identifier, `Work Process Order in parts · 0198…`,
-as every surface heads it — and its `HeadingTitle`, what each part is, which
+`Get-XmipInstance` lists the Instances of each Work Process, Receive Location
+and Send Location (runtime-model.md section 22; ADR-0066, amendments 2026-11-25
+and 2026-12-09), the newest twenty of each that a node publishes: each
+`WorkProcessInstanceRecord` with its node, its `Kind` and its Definition and
+identifier, its `Heading` — its kind, its Definition's name, then its
+identifier, `Work Process Order in parts · 0198…` or `Send Location
+BillingHttps · 0198…`, a Send Location's naming its Send Port in the
+tooltip and the path, as every surface heads it — and its `HeadingTitle`, what each part is, which
 a GUI shows as the heading's tooltip (ADR-0066, amendment 2026-12-08), the
 table showing the heading and the opened list both; its state (running,
 waiting, failed, dismissed or completed), what it waits for and until when,
 each Correlation it holds a key in, why it failed and the Journey whose turn
-failed it, its own values, its turns and its history of Messages; when it
+failed it, its own values, its path — `Path`, each step a Message of it took,
+`PathShown`, each step's node by its name, `RX1 › WP1 › TX3`, and
+`PathTitle`, each step in words, which the opened list writes one to a line
+with when and the Message, each step's `Said` — `sent by Billing through
+BillingHttps on TX3`, a send by its Send Port and the Send Location it went
+out through — and its history of Messages; when it
 started and stopped and how long it ran, `Started`, `Stopped`, `Duration`
 and `DurationSaid`, the table showing when it started and how long. They
 come newest started first; `-Sort` orders them by `name` (kind,
 Definition), `state`, `started` or `duration` instead, a time greatest first
 and a word ascending unless `-Order` says, the identifier only breaking a
-tie (ADR-0066, amendment 2026-12-08). A column not taken is refused,
-`XmipInstanceQueryRefused`, and an Instance asked for and not listed is
+tie (ADR-0066, amendment 2026-12-08). `-Kind` lists one kind alone. A
+column or a kind not taken is refused, `XmipInstanceQueryRefused`, and an
+Instance asked for and not listed is
 refused in words. `-FailedMessage` emits each
 `FailedMessageRecord` that failed in a Work Process's queue. An Instance
 takes no act of its own: the Message that failed it is retried or dismissed

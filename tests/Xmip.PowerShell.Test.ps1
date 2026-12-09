@@ -1561,7 +1561,6 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
             'until_unix_nanos = 9000000000'
             'correlations = [["Order", "A-1001"]]'
             'values = [["Ordered", "3"], ["Delivered", "1"]]'
-            'turns = 2'
             'updated_unix_nanos = 5000000000'
             'started_unix_nanos = 1000000000'
             '[[work_process_instances.instances.history]]'
@@ -1569,13 +1568,25 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
             'what = "started"'
             'message = "m-1"'
             'journey = "j-0"'
+            '[[work_process_instances.instances.path]]'
+            'step = "received"'
+            "node = `"$($script:At[0])`""
+            'definition = "OrdersIn"'
+            'message = "m-1"'
+            'at_unix_nanos = 900000000'
+            '[[work_process_instances.instances.path]]'
+            'step = "work-processed"'
+            "node = `"$($script:At[0])`""
+            'definition = "Order in parts"'
+            'message = "m-1"'
+            'journey = "j-0"'
+            'at_unix_nanos = 1000000000'
             '[[work_process_instances.instances]]'
             'instance = "i-2"'
             'state = "failed"'
             'code = "offline"'
             'reason = "the unit cannot reach its stock"'
             'failed_by = "j-1"'
-            'turns = 4'
             'updated_unix_nanos = 4000000000'
             'started_unix_nanos = 3000000000'
             'stopped_unix_nanos = 4000000000'
@@ -1587,15 +1598,27 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
             "node = `"$($script:At[1])`""
             'work_process = "Returns"'
             'failed_count = 0'
+            '[[work_process_instances]]'
+            "node = `"$($script:At[0])`""
+            'kind = "receive-location"'
+            'work_process = "OrdersIn"'
+            '[[work_process_instances.instances]]'
+            'instance = "m-1"'
+            'state = "completed"'
+            'started_unix_nanos = 900000000'
+            'stopped_unix_nanos = 900000000'
         )
     }
 
     It 'lists each Instance as the record, by Work Process and where, with two views' {
         [object[]] $listed = @(Get-XmipInstance -Snapshot $script:Published)
 
-        $listed.Count | Should -Be 2
+        $listed.Count | Should -Be 3
         $listed[0] | Should -BeOfType ([Xmip.Operate.WorkProcessInstanceRecord])
-        $listed.Instance | Should -Be @('i-2', 'i-1') -Because 'newest started first'
+        $listed.Instance | Should -Be @('i-2', 'i-1', 'm-1') -Because 'newest started first'
+        # A Receive Location's Instance beside them, headed by its kind
+        # (ADR-0066, amendment 2026-12-09).
+        $listed[2].Heading | Should -BeExactly 'Receive Location OrdersIn · m-1'
         # Headed by its kind, its Work Process and its identifier, what each
         # part is beside it (ADR-0066, amendment 2026-12-08).
         $listed[1].Heading | Should -BeExactly 'Work Process Order in parts · i-1'
@@ -1606,6 +1629,12 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
             Should -Be 0
         @(Get-XmipInstance -Snapshot $script:Published -Location $script:At[1]).Count |
             Should -Be 0
+        @(Get-XmipInstance -Snapshot $script:Published -Kind 'receive-location').Instance |
+            Should -Be @('m-1')
+        @(Get-XmipInstance -Snapshot $script:Published -Kind 'work-process').Instance |
+            Should -Be @('i-2', 'i-1')
+        { Get-XmipInstance -Snapshot $script:Published -Kind 'dead' -ErrorAction Stop } |
+            Should -Throw "*'dead' is no kind of Instance*"
         @((Get-FormatData -TypeName 'Xmip.Operate.WorkProcessInstanceRecord').
                 FormatViewDefinition).Count | Should -Be 2
     }
@@ -1613,12 +1642,15 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
     It 'lists newest started first, or as -Sort and -Order ask, the identifier last' {
         # ADR-0066, amendment 2026-12-08; the owner: "The instances, sorted by
         # id does not help".
-        @(Get-XmipInstance -Snapshot $script:Published -Sort 'started' -Order 'ascending').
+        $process = @{ Snapshot = $script:Published; Kind = 'work-process' }
+        @(Get-XmipInstance @process -Sort 'started' -Order 'ascending').
             Instance | Should -Be @('i-1', 'i-2')
-        @(Get-XmipInstance -Snapshot $script:Published -Sort 'state').Instance |
+        @(Get-XmipInstance @process -Sort 'state').Instance |
             Should -Be @('i-2', 'i-1') -Because 'failed before waiting'
-        @(Get-XmipInstance -Snapshot $script:Published -Sort 'name').Instance |
+        @(Get-XmipInstance @process -Sort 'name').Instance |
             Should -Be @('i-1', 'i-2') -Because 'one Work Process: the identifier breaks the tie'
+        @(Get-XmipInstance -Snapshot $script:Published -Sort 'name').Instance |
+            Should -Be @('m-1', 'i-1', 'i-2') -Because 'Receive Location before Work Process'
         $failed = Get-XmipInstance -Snapshot $script:Published -Instance 'i-2'
         $failed.DurationSaid | Should -BeExactly '1s'
         ($failed | Format-Table | Out-String -Width 200) |
@@ -1636,6 +1668,15 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
 
         $one.Correlations[0].Value | Should -Be 'A-1001'
         $one.History[0].What | Should -Be 'started'
+        # Where its Messages went, node by node, each step in words (ADR-0066,
+        # amendment 2026-12-09).
+        [string] $name = ($script:At[0] -split '/')[-1]
+        $one.PathShown | Should -BeExactly "$name › $name"
+        $one.PathTitle | Should -BeExactly (
+            "received at OrdersIn on $name › work-processed by Order in parts on $name")
+        ([string[]] $one.Path.Step) | Should -Be @('received', 'work-processed')
+        ($one | Format-List | Out-String -Width 200) |
+            Should -BeLike "*work-processed by Order in parts on $name*"
         ($one | Format-List | Out-String) | Should -BeLike '*Delivered = 1*'
 
         $refusal = {

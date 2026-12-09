@@ -754,7 +754,7 @@
           <TableColumnHeader><Label>Duration</Label><Width>8</Width></TableColumnHeader>
           <TableColumnHeader><Label>WaitsFor</Label><Width>16</Width></TableColumnHeader>
           <TableColumnHeader><Label>Correlation</Label><Width>20</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Turns</Label><Width>5</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Path</Label><Width>24</Width></TableColumnHeader>
           <TableColumnHeader><Label>Values</Label></TableColumnHeader>
         </TableHeaders>
         <TableRowEntries>
@@ -766,7 +766,7 @@
               <TableColumnItem><PropertyName>DurationSaid</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>WaitsFor</PropertyName></TableColumnItem>
               <TableColumnItem><ScriptBlock>($_.Correlations | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ', '</ScriptBlock></TableColumnItem>
-              <TableColumnItem><PropertyName>Turns</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>PathShown</PropertyName></TableColumnItem>
               <TableColumnItem><ScriptBlock>($_.Values | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ', '</ScriptBlock></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
@@ -785,6 +785,7 @@
               <ListItem><PropertyName>Heading</PropertyName></ListItem>
               <ListItem><PropertyName>HeadingTitle</PropertyName></ListItem>
               <ListItem><PropertyName>Instance</PropertyName></ListItem>
+              <ListItem><PropertyName>Kind</PropertyName></ListItem>
               <ListItem><PropertyName>WorkProcess</PropertyName></ListItem>
               <ListItem><PropertyName>Node</PropertyName></ListItem>
               <ListItem><PropertyName>State</PropertyName></ListItem>
@@ -798,7 +799,8 @@
               <ListItem><PropertyName>Reason</PropertyName></ListItem>
               <ListItem><PropertyName>FailedBy</PropertyName></ListItem>
               <ListItem><Label>Values</Label><ScriptBlock>($_.Values | ForEach-Object { "$($_.Key) = $($_.Value)" }) -join [Environment]::NewLine</ScriptBlock></ListItem>
-              <ListItem><PropertyName>Turns</PropertyName></ListItem>
+              <ListItem><Label>Path</Label><PropertyName>PathShown</PropertyName></ListItem>
+              <ListItem><Label>Steps</Label><ScriptBlock>($_.Path | ForEach-Object { "$($_.At.ToString('o')) $($_.Said) $($_.Message)" }) -join [Environment]::NewLine</ScriptBlock></ListItem>
               <ListItem><Label>History</Label><ScriptBlock>($_.History | ForEach-Object { "$($_.At.ToString('o')) $($_.What) $($_.Message) $($_.Journey)" }) -join [Environment]::NewLine</ScriptBlock></ListItem>
             </ListItems>
           </ListEntry>
