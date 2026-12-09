@@ -165,7 +165,7 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
     /// as xmip:///&lt;cluster&gt;/node/*.
     /// Omitted, the cluster the surface publishes. With -Journey, the one
     /// Send Port's scope where its Message is said to have failed, such as
-    /// xmip:///&lt;cluster&gt;/node/&lt;node&gt;/send/&lt;Port&gt;, or its node's;
+    /// xmip:///&lt;cluster&gt;/node/&lt;node&gt;/SendPort/&lt;Port&gt;, or its node's;
     /// for a Message that failed at a Work Process, the node that runs it. A
     /// failed Message piped in gives its Node.</para>
     /// </summary>
@@ -358,7 +358,7 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
             Refuse(new ErrorRecord(
                 new ArgumentException(
                     $"REFUSED: to {MessageOperation.Word(act)} {target}, name one scope: the "
-                    + "Send Port's, such as xmip:///<cluster>/node/<node>/send/<Port>, or the "
+                    + "Send Port's, such as xmip:///<cluster>/node/<node>/SendPort/<Port>, or the "
                     + "node's that sends it or runs its Work Process."),
                 "XmipMessageScopeRefused",
                 ErrorCategory.InvalidArgument,
