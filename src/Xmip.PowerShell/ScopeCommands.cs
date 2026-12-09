@@ -51,7 +51,7 @@ public abstract class XmipScopeCommand : XmipSurfaceCommand
                 Acting(scope);
                 ScopeOperation operation = Surface.Control(scope, Action, Actor, caller: null);
 
-                if (!operation.Applied)
+                if (operation.Outcome == ActOutcome.Refused)
                 {
                     Refuse(new ErrorRecord(
                         new InvalidOperationException(operation.Result),
@@ -60,6 +60,11 @@ public abstract class XmipScopeCommand : XmipSurfaceCommand
                         scope));
 
                     continue;
+                }
+
+                if (operation.Outcome == ActOutcome.Asked)
+                {
+                    WriteWarning(operation.Result);
                 }
 
                 Acted(scope, operation.Result);

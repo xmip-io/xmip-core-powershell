@@ -133,7 +133,12 @@ tooltip. A row's `MoodMeaning` says what its mood means
 
 `Suspend-XmipScope -Scope <scope> -Who <name>` and `Resume-XmipScope -Scope
 <scope>` pause and resume everything at and beneath a scope and emit the
-`ScopeOperation` `xmip pause` renders.
+`ScopeOperation` `xmip pause` renders. The node the scope is on takes the act
+at its door, as it takes a Subscription's pause: a paused scope takes no new
+work until it is resumed (ADR-0014, amendment 2026-12-09). The operation's
+`Outcome` says what came of it: Taken, Asked (a warning: the node had not
+taken it yet) or Refused (an error, with the node's reason); a snapshot
+refuses both acts.
 
 Some records a node publishes for an operator:
 
