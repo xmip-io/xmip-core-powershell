@@ -40,7 +40,11 @@ namespace Xmip.PowerShell;
 /// often Xmip attempted it, how often it was refused and when last, counted
 /// from the publication -Publication names; refused attempts first, then
 /// attempts no opening names, then openings never used (ADR-0072, amendment
-/// 2026-12-08).
+/// 2026-12-08). The Proxy Report takes no -Parameter and opens no -Row
+/// either: the same crossings, each reached or accepted within the proxy
+/// settings the file names beside it and each node's own [proxy], and each
+/// one through a proxy probed through it, an inspecting proxy's certificate
+/// flagged (ADR-0078).
 /// </remarks>
 [Cmdlet(VerbsCommon.Get, "XmipReport", DefaultParameterSetName = ListSet)]
 [OutputType(typeof(ReportEntry), ParameterSetName = [ListSet])]
@@ -91,7 +95,7 @@ public sealed class GetXmipReportCommand : XmipCommand
     /// choices its entry names: the regulation, one of GDPR, PDL, CLOUD Act,
     /// e-Evidence, Data Act and AI Act, or one a module adds. Tab offers
     /// them, quoting a name that holds a space. A Report that takes none,
-    /// the Firewall Report, is opened without it.</para>
+    /// the Firewall Report or the Proxy Report, is opened without it.</para>
     /// </summary>
     [Parameter(ParameterSetName = OpenSet)]
     [ArgumentCompleter(typeof(ReportWords))]
@@ -101,7 +105,7 @@ public sealed class GetXmipReportCommand : XmipCommand
     /// <para type="description">One row of the Report's second level, by
     /// its name, in full — a requirement, what is behind it and the actions
     /// that close it. A blank one is refused, and so is any row of a Report
-    /// whose rows are already in full, the Firewall Report's.</para>
+    /// whose rows are already in full, the Firewall or the Proxy Report's.</para>
     /// </summary>
     [Parameter(ParameterSetName = OpenSet)]
     [ValidateNotNullOrWhiteSpace]

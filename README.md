@@ -303,6 +303,7 @@ Report (ADR-0072, amendment 2026-11-10).
 Get-XmipReport -Name <name>
 Get-XmipReport -Name <name> -Configuration <path> -Node <node> -Parameter <choice> -Row <name>
 Get-XmipReport -Name Firewall -Configuration <path> -Node <node> -Publication <path>
+Get-XmipReport -Name Proxy -Configuration <path> -Node <node>
 ```
 
 The first emits a `ReportEntry` for every Report, Xmip's own and every one a
@@ -327,7 +328,13 @@ how often it was refused and when last, counted from the publication
 handed to the runtime as its text; refused attempts first, then attempts no
 opening names, then openings never used. Without a publication nothing is
 counted; every other Report ignores one; a file that cannot be read is
-refused, `XmipPublicationUnread`. Tab offers the names, the choices and the
+refused, `XmipPublicationUnread`. The fourth, the Proxy Report, takes no
+`-Parameter` and opens no `-Row` either: the same crossings, each reached
+or accepted within the proxy settings — the file the cluster's file names
+in `[environment] proxy`, standing in for the infrastructure's, and each
+node's own `[proxy]` — and each one through a proxy probed through it, an
+inspecting proxy's certificate flagged (ADR-0078). Tab offers the names,
+the choices and the
 rows from the runtime's answer, quoting one that holds a space. The
 Regulation Report's choices are Xmip's own regulations — `GDPR`, `PDL`,
 `CLOUD Act`, `e-Evidence`, `Data Act` and `AI Act` (ADR-0072, amendment
