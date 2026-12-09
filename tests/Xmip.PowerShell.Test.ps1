@@ -2242,17 +2242,51 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
         $opened | Should -BeOfType ([Xmip.Surface.ReportProbed])
         $opened.Node | Should -Be $script:Storing
         $opened.Row | Should -Be $script:Quest.Row
+        $opened.Done | Should -Be 'probed'
+        $opened.Detail | Should -Not -BeNullOrEmpty
         $opened.Tally[0] | Should -BeOfType ([Xmip.Surface.ReportCount])
         ($opened.Tally | Measure-Object -Property Count -Sum).Sum | Should -Be $opened.Rows.Count
         $opened.Rows[0] | Should -BeOfType ([Xmip.Surface.ReportRow])
         Get-FormatData -TypeName 'Xmip.Surface.ReportRow' | Should -Not -BeNullOrEmpty
 
         $full = Get-XmipReport @script:Probing -Row $opened.Rows[0].Name
-        $full | Should -BeOfType ([Xmip.Surface.ReportRequirement])
+        $full | Should -BeOfType ([Xmip.Surface.ReportFull])
         $full.Name | Should -Be $opened.Rows[0].Name
+        $full.Detail | Should -Be $opened.Rows[0].Detail
 
         # The probe is audited where the module's records go, and read back.
         (Get-XmipReport -Name $script:Quest.Name).TookMilliseconds | Should -Not -BeNullOrEmpty
+    }
+
+    It 'opens a quick Report the runtime reads, and says it was read' {
+        # One of what a running node publishes is refused in why, the test
+        # cluster's node running nowhere here; the first that reads the
+        # configuration alone says it was read.
+        [object[]] $reading = @($script:Reports | Where-Object {
+                $_.Opens -and $_.Kind -eq [Xmip.Abi.Operate.ReportKind]::ExistingData })
+        $reading | Should -Not -BeNullOrEmpty
+        [object] $read = $null
+        [object] $opened = $null
+        [int] $at = 0
+
+        while ($null -eq $read -and $at -lt $reading.Count) {
+            [object] $entry = $reading[$at]
+            $at++
+
+            try {
+                $opened = Get-XmipReport -Name $entry.Name -Configuration $script:Cluster.Path `
+                    -Node $script:Storing -ErrorAction Stop
+                $read = $entry
+            }
+            catch {
+                $_.Exception.Message | Should -BeLike '*is not running here*'
+            }
+        }
+
+        $read | Should -Not -BeNullOrEmpty
+        $opened.Done | Should -Be 'read'
+        $opened.Row | Should -Be $read.Row
+        $read.PresentedBy | Should -BeNullOrEmpty
     }
 
     It 'refuses to probe a quick entry for what it is, before the file is read' {
