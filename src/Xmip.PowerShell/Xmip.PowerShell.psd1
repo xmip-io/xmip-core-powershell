@@ -35,6 +35,7 @@
         'Get-XmipSubscription'
         'Get-XmipDeadMessage'
         'Get-XmipInstance'
+        'Invoke-XmipAction'
         'Set-XmipSecret'
         'Get-XmipReport'
     )
