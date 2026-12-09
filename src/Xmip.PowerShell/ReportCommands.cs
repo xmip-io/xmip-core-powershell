@@ -80,8 +80,12 @@ public sealed class GetXmipReportCommand : XmipCommand
     /// <summary>
     /// <para type="description">What the Report is opened for, one of the
     /// choices its entry names: the regulation, one of GDPR, PDL, CLOUD Act,
-    /// e-Evidence, Data Act and AI Act, or one a module adds. Tab offers
-    /// them, quoting a name that holds a space.</para>
+    /// e-Evidence, Data Act, AI Act, FISA 702, FISA, Executive Order 12333,
+    /// National Security Letters, Investigatory Powers Act, National
+    /// Intelligence Law, Yarovaya Law, Assistance and Access Act, IT Act,
+    /// NIS2, DORA, eIDAS, EHDS, EUCI, Säkerhetsskyddslagen, KSF and
+    /// Bokföringslagen, or one a module adds. Tab offers them, quoting a name
+    /// that holds a space.</para>
     /// </summary>
     [Parameter(ParameterSetName = OpenSet)]
     [ArgumentCompleter(typeof(ReportWords))]

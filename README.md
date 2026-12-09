@@ -318,9 +318,15 @@ a row is called, and `Rows`, a `ReportRow` per requirement — or with `-Row`
 that `ReportRequirement` in full, with what is behind it and the actions
 that close it. Tab offers the names, the choices and the rows from the
 runtime's answer, quoting one that holds a space. The Regulation Report's
-choices are Xmip's own regulations — `GDPR`, `PDL`, `CLOUD Act`,
-`e-Evidence`, `Data Act` and `AI Act` (ADR-0072, amendment 2026-12-08) — and
-any a module adds; what is behind a requirement is a Location, a Stream, a
+choices are the regulations, each a module of its own (ADR-0072,
+amendments 2026-12-08 and 2026-12-09): `GDPR`, `PDL`, `CLOUD Act`,
+`e-Evidence`, `Data Act` and `AI Act`; the laws that reach what a provider
+holds, `FISA 702`, `FISA`, `Executive Order 12333`,
+`National Security Letters`, `Investigatory Powers Act`,
+`National Intelligence Law`, `Yarovaya Law`, `Assistance and Access Act`
+and `IT Act`; the European Union's, `NIS2`, `DORA`, `eIDAS`, `EHDS` and
+`EUCI`; Sweden's, `Säkerhetsskyddslagen`, `KSF` and `Bokföringslagen`; and
+any a module adds. What is behind a requirement is a Location, a Stream, a
 setting or a record of Xmip's own, such as `ADR-0045`. A quick or not yet
 available Report given
 `-Configuration` is refused before the file is read, and a name, a choice
