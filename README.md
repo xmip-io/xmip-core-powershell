@@ -170,13 +170,14 @@ Some records a node publishes for an operator:
   save is not its peers', and Done where a later start of the node is its
   member (ADR-0056 and ADR-0031, amendments 2026-11-13 and 2026-11-20).
 - **Large Messages**: a Location's record,
-  `Get-XmipHealth -Scope 'xmip:///<cluster>/node/<node>/receive/*'`, ends
-  its `Evidence` with `takes large Messages` where its Location and Port say
+  `Get-XmipHealth -Scope 'xmip:///<cluster>/node/<node>/*ReceiveLocation/*'`
+  for every Receive Location beneath a Receive Port or not, ends its
+  `Evidence` with `takes large Messages` where its Location and Port say
   `allow_large_message` (ADR-0018, amendment 2026-12-03).
 
 ## The Messages that failed
 
-A Send Port's row, at `<node>/send/<Port>`, says in its evidence how many
+A Send Port's row, at `<node>/SendPort/<Port>`, says in its evidence how many
 failed Messages wait in its queue and the last that failed and why
 (runtime-model.md section 13; ADR-0013).
 
@@ -289,29 +290,42 @@ input no action belongs to, `XmipActionNoObject`.
 ## A Work Process's Instances
 
 ```powershell
-Get-XmipInstance -WorkProcess <name> -Location <scope> -Instance <id>
+Get-XmipInstance -WorkProcess <name> -Location <a step of an Instance's URI> -Instance <id>
+Get-XmipInstance -Kind <work-process|receive-location|send-location>
 Get-XmipInstance -Sort <name|state|started|duration> -Order <ascending|descending>
 Get-XmipInstance -FailedMessage
 ```
 
-`Get-XmipInstance` lists the Instances of each Work Process
-(runtime-model.md section 22; ADR-0066, amendment 2026-11-25), the newest
-twenty of each that a node publishes: each `WorkProcessInstanceRecord` with
-its node, Work Process and identifier, its `Heading` — its kind, its Work
-Process's name, then its identifier, `Work Process Order in parts · 0198…`,
-as every surface heads it — and its `HeadingTitle`, what each part is, which
-a GUI shows as the heading's tooltip (ADR-0066, amendment 2026-12-08), the
-table showing the heading and the opened list both; its state (running,
+`Get-XmipInstance` lists the Instances of each Work Process, Receive Location
+and Send Location (runtime-model.md section 22; ADR-0066, amendments 2026-11-25
+and 2026-12-09), the newest twenty of each that a node publishes: each
+`WorkProcessInstanceRecord` with its node, its `Kind` and its Definition and
+identifier, named by its complete Xmip URI, its `Uri` — the cluster, the
+node that runs its Definition, a Location's Port, the Definition by its
+kind and name, then its identifier,
+`xmip:///<cluster>/node/<node>/SendPort/Billing/SendLocation/BillingHttps/Instance/0198…`,
+as every surface names it — and its `UriSteps`, each step with its `Kind`,
+its `Shown` words, its `Uri` and its `Title`, what the step is, which a GUI
+shows as the step's tooltip; any step's `Uri` is a `-Location` that lists
+every Instance at or beneath it (ADR-0066, amendment 2026-12-09), the
+table showing the URI and the opened list it and each step; its state (running,
 waiting, failed, dismissed or completed), what it waits for and until when,
 each Correlation it holds a key in, why it failed and the Journey whose turn
-failed it, its own values, its turns and its history of Messages; when it
+failed it, its own values, its path — `Path`, each step a Message of it took,
+`PathShown`, each step's node by its name, `RX1 › WP1 › TX3`, and
+`PathTitle`, each step in words, which the opened list writes one to a line
+with when, the Message and the URI of the Definition that took it, each
+step's `Said` — `sent by Billing through BillingHttps on TX3`, a send by its
+Send Port and the Send Location it went out through — and `Uri`; and its
+history of Messages; when it
 started and stopped and how long it ran, `Started`, `Stopped`, `Duration`
 and `DurationSaid`, the table showing when it started and how long. They
 come newest started first; `-Sort` orders them by `name` (kind,
 Definition), `state`, `started` or `duration` instead, a time greatest first
 and a word ascending unless `-Order` says, the identifier only breaking a
-tie (ADR-0066, amendment 2026-12-08). A column not taken is refused,
-`XmipInstanceQueryRefused`, and an Instance asked for and not listed is
+tie (ADR-0066, amendment 2026-12-08). `-Kind` lists one kind alone. A
+column or a kind not taken is refused, `XmipInstanceQueryRefused`, and an
+Instance asked for and not listed is
 refused in words. `-FailedMessage` emits each
 `FailedMessageRecord` that failed in a Work Process's queue. An Instance
 takes no act of its own: the Message that failed it is a Journey, resumed or

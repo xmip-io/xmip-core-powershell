@@ -89,10 +89,11 @@ public abstract class XmipScopeCommand : XmipSurfaceCommand
 /// above the nodes is refused: pause each node, or a scope beneath one.
 /// </remarks>
 /// <example>
-/// <code>Suspend-XmipScope -Scope xmip:///&lt;cluster&gt;/node/&lt;node&gt;/receive -Who alice `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
-/// <para>Pauses everything the node receives, asked of the node on this
-/// machine at that local endpoint, alice recorded as who paused it.</para>
+/// <code>Suspend-XmipScope -Scope xmip:///&lt;cluster&gt;/node/&lt;node&gt;/ReceivePort `
+///     -Who alice -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Pauses everything the node receives, its receive stage named where it
+/// begins, asked of the node on this machine at that local endpoint, alice
+/// recorded as who paused it.</para>
 /// </example>
 [Cmdlet(VerbsLifecycle.Suspend, "XmipScope", SupportsShouldProcess = true)]
 [OutputType(typeof(ScopeOperation))]
@@ -123,7 +124,7 @@ public sealed class SuspendXmipScopeCommand : XmipScopeCommand
 /// as an error in the node's words.
 /// </remarks>
 /// <example>
-/// <code>Resume-XmipScope -Scope xmip:///&lt;cluster&gt;/node/&lt;node&gt;/receive `
+/// <code>Resume-XmipScope -Scope xmip:///&lt;cluster&gt;/node/&lt;node&gt;/ReceivePort `
 ///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
 /// <para>Resumes everything the node receives; what waited is taken
 /// in.</para>

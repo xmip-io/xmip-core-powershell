@@ -268,22 +268,22 @@ source = "rate test"
 node = "$scope"
 
 [[records]]
-scope = "$scope/receive/a"
+scope = "$scope/ReceiveLocation/a"
 state = "fine"
 severity = 0
 evidence = ""
 observed_unix_nanos = 1789111688000000000
-# Each count at the stage that took it: the letters read the stages.
+# Each count at the kind its stage configures: the letters read the stages.
 
 [[counts]]
 counted = "streams"
 value = $Streams
-scope = "$scope/receive"
+scope = "$scope/ReceiveLocation"
 
 [[counts]]
 counted = "journeys"
 value = $Journeys
-scope = "$scope/process"
+scope = "$scope/Subscription"
 "@ | Set-Content -LiteralPath $moving -Encoding utf8
         }
 
@@ -330,9 +330,9 @@ scope = "$scope/process"
         # cluster's first three nodes are.
         [string[]] $top = @($script:Cluster.Nodes[0..2] | ForEach-Object { "xmip:///$_" })
         [Xmip.Operate.HealthRecord[]] $records = @(
-            $leaf::new("$($top[0])/receive/orders", 'Fine', 0, '', $seen)
-            $leaf::new("$($top[1])/process/ok", 'Stressed', 55, 'x', $seen)
-            $leaf::new("$($top[2])/send/bill", 'Done', 95, 'x', $seen)
+            $leaf::new("$($top[0])/ReceiveLocation/orders", 'Fine', 0, '', $seen)
+            $leaf::new("$($top[1])/Subscription/ok", 'Stressed', 55, 'x', $seen)
+            $leaf::new("$($top[2])/SendPort/bill", 'Done', 95, 'x', $seen)
         )
         [Xmip.Surface.ScopeIndex+Count[]] $counts = @()
         $index = [Xmip.Surface.ScopeIndex]::Build($records, $counts, 1, 'test')
@@ -359,9 +359,9 @@ scope = "$scope/process"
         # The owner, 2026-09-18: posh-git's look. Every stage fine and nothing
         # retrying or failed is square, and says so with posh-git's own sign.
         [Xmip.Operate.HealthRecord[]] $fine = @(
-            $leaf::new("$($top[0])/receive/orders", 'Fine', 0, '', $seen)
-            $leaf::new("$($top[1])/process/ok", 'Fine', 0, '', $seen)
-            $leaf::new("$($top[2])/send/bill", 'Fine', 0, '', $seen)
+            $leaf::new("$($top[0])/ReceiveLocation/orders", 'Fine', 0, '', $seen)
+            $leaf::new("$($top[1])/Subscription/ok", 'Fine', 0, '', $seen)
+            $leaf::new("$($top[2])/SendPort/bill", 'Fine', 0, '', $seen)
         )
         $allFine = [Xmip.Surface.ScopeIndex]::Build($fine, $counts, 2, 'test')
         $calm = [Xmip.Surface.Figures]::new('xmip:///', 12, 10, 11, 4096, 0, 0, $null)
@@ -376,8 +376,8 @@ scope = "$scope/process"
         [string] $node = $script:Cluster.Nodes[0]
         [string] $here = "$($script:Cluster.Scope)/node/$node"
         [Xmip.Operate.HealthRecord[]] $oneNode = @(
-            $leaf::new("$here/receive/a", 'Fine', 0, '', $seen)
-            $leaf::new("$here/send/b", 'Fine', 0, '', $seen)
+            $leaf::new("$here/ReceiveLocation/a", 'Fine', 0, '', $seen)
+            $leaf::new("$here/SendPort/b", 'Fine', 0, '', $seen)
         )
         $atNode = [Xmip.Surface.ScopeIndex]::Build($oneNode, $counts, 3, 'test')
         [Xmip.PowerShell.SegmentRender]::At($atNode) | Should -Be $node
@@ -386,7 +386,7 @@ scope = "$scope/process"
 
         # A roll of one test shares its scenario too; the prompt is at the
         # cluster still, never at round-trip (the owner's RoundTrip, 2026-09-19).
-        [string] $test = "$($script:Cluster.Scope)/round-trip/process"
+        [string] $test = "$($script:Cluster.Scope)/round-trip/Subscription"
         [Xmip.Operate.HealthRecord[]] $oneTest = @(
             $leaf::new("$test/tcp/json", 'Fine', 0, '', $seen)
             $leaf::new("$test/udp/xml", 'Fine', 0, '', $seen)
@@ -404,8 +404,8 @@ scope = "$scope/process"
             Should -Be "[$node ≡ R:12 P:11 S:10]"
 
         [Xmip.Operate.HealthRecord[]] $twoNodes = @(
-            $leaf::new("$here/receive/a", 'Fine', 0, '', $seen)
-            $leaf::new("$($script:Cluster.Scope)/node/$($script:Cluster.Nodes[2])/send/b",
+            $leaf::new("$here/ReceiveLocation/a", 'Fine', 0, '', $seen)
+            $leaf::new("$($script:Cluster.Scope)/node/$($script:Cluster.Nodes[2])/SendPort/b",
                 'Done', 95, 'x', $seen)
         )
         $atCluster = [Xmip.Surface.ScopeIndex]::Build($twoNodes, $counts, 4, 'test')
@@ -488,7 +488,7 @@ scope = "$scope/process"
         $seen = [DateTimeOffset]::UtcNow
         [Xmip.Operate.HealthRecord[]] $records = @(
             [Xmip.Operate.HealthRecord]::new(
-                "$($script:Cluster.Scope)/receive/a", 'Fine', 0, '', $seen)
+                "$($script:Cluster.Scope)/ReceiveLocation/a", 'Fine', 0, '', $seen)
         )
         [Xmip.Surface.ScopeIndex+Count[]] $counts = @()
         $index = [Xmip.Surface.ScopeIndex]::Build($records, $counts, 1, 'test')
@@ -512,9 +512,9 @@ scope = "$scope/process"
         $leaf = [Xmip.Operate.HealthRecord]
         [string] $cluster = $script:Cluster.Name
         [Xmip.Operate.HealthRecord[]] $records = @(
-            $leaf::new("$($script:Cluster.Scope)/node/$($script:Cluster.Nodes[0])/receive/a",
+            $leaf::new("$($script:Cluster.Scope)/node/$($script:Cluster.Nodes[0])/ReceiveLocation/a",
                 'Fine', 0, '', $seen)
-            $leaf::new("$($script:Cluster.Scope)/node/$($script:Cluster.Nodes[2])/send/b",
+            $leaf::new("$($script:Cluster.Scope)/node/$($script:Cluster.Nodes[2])/SendPort/b",
                 'Done', 95, 'x', $seen)
         )
         [Xmip.Surface.ScopeIndex+Count[]] $counts = @()
@@ -826,7 +826,7 @@ Describe 'The cmdlets read the surface xmip reads' {
 node = "$($script:Cluster.Scope)"
 
 [[records]]
-scope = "$node/receive/In"
+scope = "$node/ReceiveLocation/In"
 state = "stressed"
 severity = 60
 evidence = "a document no Subscription takes was dropped"
@@ -842,7 +842,7 @@ observed_unix_nanos = 5
 [[topology.nodes]]
 id = "node/$script:Receiver/receive/In"
 kind = "endpoint"
-scope = "$node/receive/In"
+scope = "$node/ReceiveLocation/In"
 
 [[topology.links]]
 id = "in"
@@ -850,10 +850,10 @@ from = "node/$script:Receiver/receive/In"
 to = "node/$script:Receiver/process/onward"
 "@ | Set-Content -LiteralPath $served -Encoding utf8
 
-        $record = @(Get-XmipHealth -Snapshot $served -Scope "$node/receive")[0]
+        $record = @(Get-XmipHealth -Snapshot $served -Scope "$node/ReceiveLocation")[0]
         $record.From | Should -Be "In [$script:Receiver]"
         $record.To | Should -Be 'Out'
-        $row = Get-XmipScope -Snapshot $served -Scope "$node/receive/In"
+        $row = Get-XmipScope -Snapshot $served -Scope "$node/ReceiveLocation/In"
         $row.CameFrom | Should -Be "In [$script:Receiver]"
         $row.WentTo | Should -Be 'Out'
     }
@@ -869,15 +869,15 @@ to = "node/$script:Receiver/process/onward"
 node = "$($script:Cluster.Scope)"
 
 [[records]]
-scope = "$node/receive/In"
+scope = "$node/ReceiveLocation/In"
 state = "fine"
 severity = 0
 evidence = "$said"
 "@ | Set-Content -LiteralPath $served -Encoding utf8
 
-        @(Get-XmipHealth -Snapshot $served -Scope "$node/receive/In")[0].Evidence |
+        @(Get-XmipHealth -Snapshot $served -Scope "$node/ReceiveLocation/In")[0].Evidence |
             Should -Be $said
-        (Get-XmipScope -Snapshot $served -Scope "$node/receive/In").Evidence | Should -Be $said
+        (Get-XmipScope -Snapshot $served -Scope "$node/ReceiveLocation/In").Evidence | Should -Be $said
     }
 
     It 'says the pressure on what a node bounds beneath the figures, each with its meaning' {
@@ -937,7 +937,7 @@ scope = "$pool"
         [string] $cluster = Join-Path $script:Root `
             '../operate/dotnet/Xmip.Surface.Test/Fixture/cluster.xmip'
         # The fixture is the test cluster's; its sending node holds the cause.
-        [string] $leaf = "$($script:Cluster.Scope)/node/$script:Sender/send/tcp/json"
+        [string] $leaf = "$($script:Cluster.Scope)/node/$script:Sender/SendPort/tcp/json"
 
         $top = Get-XmipScope -Snapshot $cluster
         $top | Should -BeOfType ([Xmip.Surface.ScopeItem])
@@ -974,8 +974,8 @@ scope = "$pool"
 
         $row.Purpose | Should -Be ([Xmip.Surface.English]::Purpose('receiving'))
         $row.Purpose | Should -BeLike 'receiving: *'
-        (Get-XmipScope -Snapshot $cluster -Scope "$node/receive").Purpose |
-            Should -BeNullOrEmpty -Because 'a stage is no node'
+        (Get-XmipScope -Snapshot $cluster -Scope "$node/ReceiveLocation").Purpose |
+            Should -BeNullOrEmpty -Because 'a kind is no node'
         (Get-XmipScope -Snapshot $cluster).Purpose |
             Should -BeNullOrEmpty -Because 'the cluster is no node'
         ($row | Format-Table | Out-String -Width 120) |
@@ -1014,7 +1014,7 @@ scope = "$pool"
 node = "$($script:Cluster.Scope)"
 
 [[records]]
-scope = "$($script:Cluster.Scope)/receive/a"
+scope = "$($script:Cluster.Scope)/ReceiveLocation/a"
 state = "fine"
 severity = 0
 evidence = ""
@@ -1028,7 +1028,7 @@ observed_unix_nanos = 1789111688000000000
             }
 
             $said.Count | Should -Be 6 -Because 'a changed answer follows'
-            $said[5].Scope | Should -Be "$($script:Cluster.Scope)/receive/a"
+            $said[5].Scope | Should -Be "$($script:Cluster.Scope)/ReceiveLocation/a"
         }
         finally {
             $shell.Stop()
@@ -1580,7 +1580,6 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
             'until_unix_nanos = 9000000000'
             'correlations = [["Order", "A-1001"]]'
             'values = [["Ordered", "3"], ["Delivered", "1"]]'
-            'turns = 2'
             'updated_unix_nanos = 5000000000'
             'started_unix_nanos = 1000000000'
             '[[work_process_instances.instances.history]]'
@@ -1588,13 +1587,26 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
             'what = "started"'
             'message = "m-1"'
             'journey = "j-0"'
+            '[[work_process_instances.instances.path]]'
+            'step = "received"'
+            "node = `"$($script:At[0])`""
+            'definition = "OrdersIn"'
+            'port = "Orders"'
+            'message = "m-1"'
+            'at_unix_nanos = 900000000'
+            '[[work_process_instances.instances.path]]'
+            'step = "work-processed"'
+            "node = `"$($script:At[0])`""
+            'definition = "Order in parts"'
+            'message = "m-1"'
+            'journey = "j-0"'
+            'at_unix_nanos = 1000000000'
             '[[work_process_instances.instances]]'
             'instance = "i-2"'
             'state = "failed"'
             'code = "offline"'
             'reason = "the unit cannot reach its stock"'
             'failed_by = "j-1"'
-            'turns = 4'
             'updated_unix_nanos = 4000000000'
             'started_unix_nanos = 3000000000'
             'stopped_unix_nanos = 4000000000'
@@ -1606,25 +1618,52 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
             "node = `"$($script:At[1])`""
             'work_process = "Returns"'
             'failed_count = 0'
+            '[[work_process_instances]]'
+            "node = `"$($script:At[0])`""
+            'kind = "receive-location"'
+            'work_process = "OrdersIn"'
+            'port = "Orders"'
+            '[[work_process_instances.instances]]'
+            'instance = "m-1"'
+            'state = "completed"'
+            'started_unix_nanos = 900000000'
+            'stopped_unix_nanos = 900000000'
         )
     }
 
     It 'lists each Instance as the record, by Work Process and where, with two views' {
         [object[]] $listed = @(Get-XmipInstance -Snapshot $script:Published)
 
-        $listed.Count | Should -Be 2
+        $listed.Count | Should -Be 3
         $listed[0] | Should -BeOfType ([Xmip.Operate.WorkProcessInstanceRecord])
-        $listed.Instance | Should -Be @('i-2', 'i-1') -Because 'newest started first'
-        # Headed by its kind, its Work Process and its identifier, what each
-        # part is beside it (ADR-0066, amendment 2026-12-08).
-        $listed[1].Heading | Should -BeExactly 'Work Process Order in parts · i-1'
-        $listed[1].HeadingTitle | Should -BeLike 'Work Process: *'
-        ($listed | Format-Table | Out-String) | Should -BeLike '*Work Process Order in parts · i-2*'
+        $listed.Instance | Should -Be @('i-2', 'i-1', 'm-1') -Because 'newest started first'
+        # Each named by its complete Xmip URI, a Receive Location's beneath its
+        # Port (ADR-0066, amendment 2026-12-09).
+        [string] $ordersIn = "$($script:At[0])/ReceivePort/Orders/ReceiveLocation/OrdersIn"
+        $listed[2].Uri | Should -BeExactly "$ordersIn/Instance/m-1"
+        [string] $order = "$($script:At[0])/WorkProcess/Order%20in%20parts"
+        $listed[1].Uri | Should -BeExactly "$order/Instance/i-1"
+        ([string[]] $listed[1].UriSteps.Kind) |
+            Should -Be @('cluster', 'node', 'WorkProcess', 'Instance')
+        $listed[1].UriSteps[2].Title | Should -BeLike 'The Work Process Order in parts, by its*'
+        # Each step a -Location choosing every Instance at or beneath it.
+        @(Get-XmipInstance -Snapshot $script:Published -Location $order).Instance |
+            Should -Be @('i-2', 'i-1')
+        [string] $orders = "$($script:At[0])/ReceivePort/Orders"
+        @(Get-XmipInstance -Snapshot $script:Published -Location $orders).Instance |
+            Should -Be @('m-1')
+        ($listed | Format-Table | Out-String -Width 300) | Should -BeLike "*$order/Instance/i-2*"
         $listed[1].Values[1].Value | Should -Be '1'
         @(Get-XmipInstance -Snapshot $script:Published -WorkProcess 'Returns').Count |
             Should -Be 0
         @(Get-XmipInstance -Snapshot $script:Published -Location $script:At[1]).Count |
             Should -Be 0
+        @(Get-XmipInstance -Snapshot $script:Published -Kind 'receive-location').Instance |
+            Should -Be @('m-1')
+        @(Get-XmipInstance -Snapshot $script:Published -Kind 'work-process').Instance |
+            Should -Be @('i-2', 'i-1')
+        { Get-XmipInstance -Snapshot $script:Published -Kind 'dead' -ErrorAction Stop } |
+            Should -Throw "*'dead' is no kind of Instance*"
         @((Get-FormatData -TypeName 'Xmip.Operate.WorkProcessInstanceRecord').
             FormatViewDefinition).Count | Should -Be 2
     }
@@ -1632,12 +1671,15 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
     It 'lists newest started first, or as -Sort and -Order ask, the identifier last' {
         # ADR-0066, amendment 2026-12-08; the owner: "The instances, sorted by
         # id does not help".
-        @(Get-XmipInstance -Snapshot $script:Published -Sort 'started' -Order 'ascending').
+        $process = @{ Snapshot = $script:Published; Kind = 'work-process' }
+        @(Get-XmipInstance @process -Sort 'started' -Order 'ascending').
         Instance | Should -Be @('i-1', 'i-2')
-        @(Get-XmipInstance -Snapshot $script:Published -Sort 'state').Instance |
+        @(Get-XmipInstance @process -Sort 'state').Instance |
             Should -Be @('i-2', 'i-1') -Because 'failed before waiting'
-        @(Get-XmipInstance -Snapshot $script:Published -Sort 'name').Instance |
+        @(Get-XmipInstance @process -Sort 'name').Instance |
             Should -Be @('i-1', 'i-2') -Because 'one Work Process: the identifier breaks the tie'
+        @(Get-XmipInstance -Snapshot $script:Published -Sort 'name').Instance |
+            Should -Be @('m-1', 'i-1', 'i-2') -Because 'Receive Location before Work Process'
         $failed = Get-XmipInstance -Snapshot $script:Published -Instance 'i-2'
         $failed.DurationSaid | Should -BeExactly '1s'
         ($failed | Format-Table | Out-String -Width 200) |
@@ -1660,6 +1702,21 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
             Should -BeExactly 'Xmip.Operate.WorkProcessInstanceRecord#Opened'
         ($one | Out-String) | Should -BeLike '*Delivered = 1*'
         ($one | Out-String) | Should -BeLike '*History*started*'
+        # Where its Messages went, node by node, each step in words (ADR-0066,
+        # amendment 2026-12-09).
+        [string] $name = ($script:At[0] -split '/')[-1]
+        $one.PathShown | Should -BeExactly "$name › $name"
+        $one.PathTitle | Should -BeExactly (
+            "received at OrdersIn on $name › work-processed by Order in parts on $name")
+        ([string[]] $one.Path.Step) | Should -Be @('received', 'work-processed')
+        # Each hop names the Definition that took it on its node, a -Location.
+        [string] $order = "$($script:At[0])/WorkProcess/Order%20in%20parts"
+        ([string[]] $one.Path.Uri) |
+            Should -Be @("$($script:At[0])/ReceivePort/Orders/ReceiveLocation/OrdersIn", $order)
+        ($one | Format-List | Out-String -Width 300) |
+            Should -BeLike "*$($order): The Work Process Order in parts*"
+        ($one | Format-List | Out-String -Width 200) |
+            Should -BeLike "*work-processed by Order in parts on $name*"
 
         $refusal = {
             Get-XmipInstance -Snapshot $script:Published -Instance 'none' -ErrorAction Stop
@@ -1700,7 +1757,7 @@ Describe 'Get-XmipScope lists the Messages that failed, which Invoke-XmipAction 
         $script:Place = Join-Path -Path $TestDrive -ChildPath 'message'
         $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
         $script:Sending = "$($script:Cluster.Scope)/node/$($script:Sender)"
-        $script:Port = "$($script:Sending)/send/invoices"
+        $script:Port = "$($script:Sending)/SendPort/invoices"
         New-Item -ItemType Directory -Path $script:Place | Out-Null
 
         Set-Content -LiteralPath $script:Published -Value @(
@@ -1765,7 +1822,7 @@ Describe 'Get-XmipScope lists the Messages that failed, which Invoke-XmipAction 
             Should -BeNullOrEmpty
         [object[]] $none = @()
         $quiet = @(Get-XmipScope -Snapshot $script:Published `
-                -Scope "$($script:Sending)/send/nothing" -FailedMessage -ErrorVariable none)
+                -Scope "$($script:Sending)/SendPort/nothing" -FailedMessage -ErrorVariable none)
         $quiet.Count | Should -Be 0
         $none.Count | Should -Be 0
     }

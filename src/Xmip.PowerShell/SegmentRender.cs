@@ -162,7 +162,8 @@ public static class SegmentRender
     /// shared is no name. The node is <see cref="ScopeTree.Node"/>'s, which is
     /// <c>node::Scope::node</c> in the runtime, so the System Tests'
     /// <c>node</c> marker names nothing; and what lies below the node or the
-    /// cluster, a scenario or a stage, is never where the prompt is.
+    /// cluster, a scenario or a kind (<c>ReceivePort</c>), is never where the
+    /// prompt is.
     /// </summary>
     public static string At(ScopeIndex index)
     {

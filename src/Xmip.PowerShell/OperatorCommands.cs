@@ -60,7 +60,7 @@ namespace Xmip.PowerShell;
 /// each Port.</para>
 /// </example>
 /// <example>
-/// <code>Get-XmipScope -Scope xmip:///&lt;cluster&gt;/node/&lt;node&gt;/send/invoices `
+/// <code>Get-XmipScope -Scope xmip:///&lt;cluster&gt;/node/&lt;node&gt;/SendPort/invoices `
 ///     -FailedMessage -Local xmip-&lt;cluster&gt;-&lt;node&gt; |
 ///     Invoke-XmipAction -Action Resume -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
 /// <para>Resumes every Message that failed at the Send Port invoices, each
