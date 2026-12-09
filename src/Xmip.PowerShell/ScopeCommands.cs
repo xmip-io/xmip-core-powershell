@@ -89,8 +89,8 @@ public abstract class XmipScopeCommand : XmipSurfaceCommand
 /// above the nodes is refused: pause each node, or a scope beneath one.
 /// </remarks>
 /// <example>
-/// <code>Suspend-XmipScope -Scope xmip:///&lt;cluster&gt;/node/&lt;node&gt;/ReceivePort -Who alice `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>Suspend-XmipScope -Scope xmip:///&lt;cluster&gt;/node/&lt;node&gt;/ReceivePort `
+///     -Who alice -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
 /// <para>Pauses everything the node receives, its receive stage named where it
 /// begins, asked of the node on this machine at that local endpoint, alice
 /// recorded as who paused it.</para>
