@@ -14,13 +14,9 @@ $ErrorActionPreference = 'Stop'
 # "PS >", losing the git segment (the owner, 2026-09-15). A script block keeps
 # the session state it was written in, so posh-git's still renders as its own.
 # No prompt at all is an answer, tested rather than caught.
-$script:PreviousPrompt = if (Test-Path -Path Function:\prompt) {
-    (Get-Item -Path Function:\prompt).ScriptBlock
-}
-
-if ($null -eq $script:PreviousPrompt) {
-    $script:PreviousPrompt = { "PS $($executionContext.SessionState.Path.CurrentLocation)> " }
-}
+$script:PreviousPrompt = (Test-Path -Path Function:\prompt) ?
+(Get-Item -Path Function:\prompt).ScriptBlock : $null
+$script:PreviousPrompt ??= { "PS $($executionContext.SessionState.Path.CurrentLocation)> " }
 
 # Whatever this module leaves unhandled in the session is audited before the
 # session sees it (ADR-0062); the cmdlets and the prompt record their own
@@ -59,14 +55,13 @@ $script:XmipPrompt = {
     $text + ' ' + $previous
 }
 
-Set-Item Function:\global:prompt -Value $script:XmipPrompt
+Set-Item -Path Function:\global:prompt -Value $script:XmipPrompt
 
 $ExecutionContext.SessionState.Module.OnRemove = {
     [Xmip.PowerShell.PromptMonitor]::Stop()
 
-    $current = if (Test-Path -Path Function:\global:prompt) {
-        Get-Item -Path Function:\global:prompt
-    }
+    $current = (Test-Path -Path Function:\global:prompt) ?
+    (Get-Item -Path Function:\global:prompt) : $null
 
     # A function set from a script block keeps that block's module. Ours was
     # this module's, and the shell has already dropped it by the time this
@@ -74,8 +69,7 @@ $ExecutionContext.SessionState.Module.OnRemove = {
     # again — posh-git's, say — and outlives this removal. Another provider
     # that took the prompt over in the meantime keeps it, one of no module,
     # a profile's, among them.
-    if ($null -eq $current -or
-        ($null -ne $current.Module -and $current.Module.Name -eq 'Xmip.PowerShell')) {
-        Set-Item Function:\global:prompt -Value $script:PreviousPrompt
+    if ($null -eq $current -or ${current}?.Module?.Name -eq 'Xmip.PowerShell') {
+        Set-Item -Path Function:\global:prompt -Value $script:PreviousPrompt
     }
 }
