@@ -1240,12 +1240,13 @@ Describe 'Get-XmipAudit reads the audit the module writes' {
     }
 }
 
-Describe 'Get-XmipEventSubscription lists and acts on the Event subscriptions' {
-    # ADR-0065, amendment 2026-09-29: one cmdlet for the noun, the act a
-    # parameter on it, over the surface xmip reads. A snapshot of the test
-    # cluster, never acted on (ADR-0014, amendment 2026-11-13): an act reaches
-    # it and is declined in its words. Its first two nodes hold one each; the
-    # first does not hear the third.
+Describe 'Get-XmipEventSubscription lists the Event subscriptions, which Invoke-XmipAction acts on' {
+    # ADR-0065, amendment 2026-09-29: one cmdlet for the noun, over the
+    # surface xmip reads; its actions the type's (ADR-0052, amendment
+    # 2026-12-09). A snapshot of the test cluster, never acted on (ADR-0014,
+    # amendment 2026-11-13): an action reaches it and is declined in its
+    # words. Its first two nodes hold one each; the first does not hear the
+    # third.
     BeforeAll {
         $script:Place = Join-Path -Path $TestDrive -ChildPath 'event-subscriptions'
         $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
@@ -1308,37 +1309,32 @@ Describe 'Get-XmipEventSubscription lists and acts on the Event subscriptions' {
         @($elsewhere).Count | Should -Be 0
     }
 
-    It 'takes an act as a parameter, honors -WhatIf, and takes a listed one from the pipeline' {
-        @(Get-XmipEventSubscription -Snapshot $script:Published -Location $script:At[0] `
-                -Id 1 -Pause -WhatIf -ErrorAction Stop).Count | Should -Be 0
+    It 'takes no act: its Pause, Resume and Remove are Invoke-XmipAction''s' {
+        foreach ($act in @('Pause', 'Resume', 'Remove', 'Who', 'WhatIf')) {
+            (Get-Command -Name Get-XmipEventSubscription).Parameters.Keys |
+                Should -Not -Contain $act
+        }
+        @(Get-XmipEventSubscription -Snapshot $script:Published -Location $script:At[0] -Id 1 |
+                Invoke-XmipAction -Snapshot $script:Published -Action 'Pause' -WhatIf `
+                    -ErrorAction Stop).Count | Should -Be 0
 
         $declined = {
             Get-XmipEventSubscription -Snapshot $script:Published -Location $script:At[1] |
-                Get-XmipEventSubscription -Snapshot $script:Published -Resume -Who 'alice' `
+                Invoke-XmipAction -Snapshot $script:Published -Action 'Resume' -Who 'alice' `
                     -Confirm:$false -ErrorAction Stop
         } | Should -Throw -PassThru
 
-        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipEventSubscriptionActRefused*'
+        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionRefused*'
         $declined.Exception.Message | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
-        Get-FormatData -TypeName 'Xmip.Surface.EventSubscriptionOperation' |
-            Should -Not -BeNullOrEmpty
-    }
-
-    It 'refuses an act on an Event subscription that is not listed, in words' {
-        $refusal = {
-            Get-XmipEventSubscription -Snapshot $script:Published `
-                -Location $script:At[0] -Id 9 -Remove -Confirm:$false -ErrorAction Stop
-        } | Should -Throw -PassThru
-
-        $refusal.FullyQualifiedErrorId | Should -BeLike 'XmipEventSubscriptionNotFound*'
-        $refusal.Exception.Message | Should -BeLike 'REFUSED*'
+        $declined.TargetObject.Target | Should -Be '2'
     }
 }
 
-Describe 'Get-XmipSubscription lists and pauses or resumes the Subscriptions' {
+Describe 'Get-XmipSubscription lists the Subscriptions, which Invoke-XmipAction pauses or resumes' {
     # ADR-0013, amendment 2026-09-30: a Subscription picks a published Message
-    # up; one cmdlet for the noun, pause and resume parameters on it, and no
-    # remove, because the TOML configuration adds and removes a Subscription.
+    # up; one cmdlet for the noun, its Pause and Resume the type's actions
+    # (ADR-0052, amendment 2026-12-09), and no remove, because the TOML
+    # configuration adds and removes a Subscription.
     BeforeAll {
         $script:Place = Join-Path -Path $TestDrive -ChildPath 'subscriptions'
         $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
@@ -1392,53 +1388,51 @@ Describe 'Get-XmipSubscription lists and pauses or resumes the Subscriptions' {
             Should -Be 'flat'
         Get-FormatData -TypeName 'Xmip.Operate.SubscriptionRecord' |
             Should -Not -BeNullOrEmpty
-        Get-FormatData -TypeName 'Xmip.Surface.SubscriptionOperation' |
-            Should -Not -BeNullOrEmpty
     }
 
-    It 'has no -Remove: the TOML configuration adds and removes a Subscription' {
-        (Get-Command -Name Get-XmipSubscription).Parameters.Keys | Should -Not -Contain 'Remove'
+    It 'has no act and no remove: the TOML configuration adds and removes a Subscription' {
+        foreach ($act in @('Pause', 'Resume', 'Remove', 'Who', 'WhatIf')) {
+            (Get-Command -Name Get-XmipSubscription).Parameters.Keys | Should -Not -Contain $act
+        }
+        [Xmip.Operate.SubscriptionRecord]::Configured |
+            Should -BeLike 'A Subscription is added and removed*'
     }
 
-    It 'takes an act as a parameter, honors -WhatIf, and a snapshot declines it in words' {
+    It 'pauses a listed one by Invoke-XmipAction, honors -WhatIf, and a snapshot declines it' {
         @(Get-XmipSubscription -Snapshot $script:Published -Location $script:At[0] `
-                -Name 'structured' -Pause -WhatIf -ErrorAction Stop).Count | Should -Be 0
+                -Name 'structured' |
+                Invoke-XmipAction -Snapshot $script:Published -Action 'Pause' -WhatIf `
+                    -ErrorAction Stop).Count | Should -Be 0
 
-        $declined = {
-            Get-XmipSubscription -Snapshot $script:Published -Location $script:At[0] `
-                -Name 'structured' -Pause -Who 'alice' -Confirm:$false -ErrorAction Stop
-        } | Should -Throw -PassThru
-
-        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipSubscriptionActRefused*'
-        $declined.Exception.Message | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
-    }
-
-    It 'takes a listed Subscription from the pipeline by its Node and Name' {
         $declined = {
             Get-XmipSubscription -Snapshot $script:Published -Location $script:At[1] |
-                Get-XmipSubscription -Snapshot $script:Published -Resume -Confirm:$false `
-                    -ErrorAction Stop
+                Invoke-XmipAction -Snapshot $script:Published -Action 'Pause' -Who 'alice' `
+                    -Confirm:$false -ErrorAction Stop
         } | Should -Throw -PassThru
 
-        # Found and asked, not refused as unlisted: the snapshot declined it.
-        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipSubscriptionActRefused*'
-        $declined.TargetObject | Should -BeLike "*'flat'*"
+        # Found and asked, by its Node and Name: the snapshot declined it.
+        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionRefused*'
+        $declined.Exception.Message | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
+        $declined.TargetObject.Target | Should -Be 'flat'
     }
 
-    It 'refuses an act on a Subscription that is not listed, in words' {
-        $refusal = {
-            Get-XmipSubscription -Snapshot $script:Published -Location $script:At[1] `
-                -Name 'edi' -Pause -Confirm:$false -ErrorAction Stop
+    It 'greys a Pause of a paused Subscription, said why, and asks nothing' {
+        $greyed = {
+            Get-XmipSubscription -Snapshot $script:Published -Name 'edi' |
+                Invoke-XmipAction -Snapshot $script:Published -Action 'Pause' `
+                    -Confirm:$false -ErrorAction Stop
         } | Should -Throw -PassThru
 
-        $refusal.FullyQualifiedErrorId | Should -BeLike 'XmipSubscriptionNotFound*'
-        $refusal.Exception.Message | Should -BeLike 'REFUSED*'
+        $greyed.FullyQualifiedErrorId | Should -BeLike 'XmipActionGreyed*'
+        $greyed.Exception.Message | Should -Not -BeNullOrEmpty
+        $greyed.TargetObject.Target | Should -Be 'edi'
     }
 }
 
-Describe 'Get-XmipDeadMessage lists, opens and replays the Dead Message Queues' {
+Describe 'Get-XmipDeadMessage lists and opens the Dead Message Queues' {
     # ADR-0052, amendment 2026-10-01: an accepted Message no Subscription
-    # matched; one cmdlet for the noun, Replay a parameter on it.
+    # matched; one cmdlet for the noun, and its Replay the Message type's
+    # action, taken by Invoke-XmipAction (amendment 2026-12-09).
     BeforeAll {
         $script:Place = Join-Path -Path $TestDrive -ChildPath 'dead'
         $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
@@ -1487,8 +1481,6 @@ Describe 'Get-XmipDeadMessage lists, opens and replays the Dead Message Queues' 
         # A table to list and a list to open one.
         @((Get-FormatData -TypeName 'Xmip.Operate.DeadMessageRecord').
                 FormatViewDefinition).Count | Should -Be 2
-        Get-FormatData -TypeName 'Xmip.Surface.DeadMessageOperation' |
-            Should -Not -BeNullOrEmpty
     }
 
     It 'opens one Message with its gate verdicts, promoted properties and declines' {
@@ -1501,48 +1493,35 @@ Describe 'Get-XmipDeadMessage lists, opens and replays the Dead Message Queues' 
         ($one | Format-List | Out-String) | Should -BeLike '*edi: paused*'
     }
 
-    It 'takes Replay as a parameter, honors -WhatIf, and a snapshot declines it in words' {
-        (Get-Command -Name Get-XmipDeadMessage).Parameters.Keys |
-            Should -Not -Contain 'Pause'
+    It 'takes no act: a Message''s Replay is Invoke-XmipAction''s, and -WhatIf is honored' {
+        foreach ($act in @('Replay', 'Pause', 'Who', 'WhatIf')) {
+            (Get-Command -Name Get-XmipDeadMessage).Parameters.Keys | Should -Not -Contain $act
+        }
         @(Get-XmipDeadMessage -Snapshot $script:Published -Location $script:At[0] `
-                -Message 'm-2' -Replay -WhatIf -ErrorAction Stop).Count | Should -Be 0
-
-        $declined = {
-            Get-XmipDeadMessage -Snapshot $script:Published -Location $script:At[0] `
-                -Message 'm-2' -Replay -Who 'alice' -Confirm:$false -ErrorAction Stop
-        } | Should -Throw -PassThru
-
-        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipDeadMessageReplayRefused*'
-        $declined.Exception.Message | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
+                -Message 'm-2' |
+                Invoke-XmipAction -Snapshot $script:Published -Action 'Replay' -WhatIf `
+                    -ErrorAction Stop).Count | Should -Be 0
     }
 
-    It 'takes a listed entry from the pipeline by its Node and Message' {
+    It 'replays a listed entry from the pipeline by its Node and Message' {
         $declined = {
             Get-XmipDeadMessage -Snapshot $script:Published -Location $script:At[1] |
-                Get-XmipDeadMessage -Snapshot $script:Published -Replay -Confirm:$false `
-                    -ErrorAction Stop
+                Invoke-XmipAction -Snapshot $script:Published -Action 'Replay' -Who 'alice' `
+                    -Confirm:$false -ErrorAction Stop
         } | Should -Throw -PassThru
 
-        # Found and asked, not refused as unkept: the snapshot declined it.
-        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipDeadMessageReplayRefused*'
-        $declined.TargetObject | Should -BeLike 'Message m-3 *'
-    }
-
-    It 'refuses a Replay of a Message its queue does not keep, in words' {
-        $refusal = {
-            Get-XmipDeadMessage -Snapshot $script:Published -Location $script:At[1] `
-                -Message 'm-2' -Replay -Confirm:$false -ErrorAction Stop
-        } | Should -Throw -PassThru
-
-        $refusal.FullyQualifiedErrorId | Should -BeLike 'XmipDeadMessageNotFound*'
-        $refusal.Exception.Message | Should -BeLike 'REFUSED*'
+        # Found and asked: the snapshot declined it in its words.
+        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionRefused*'
+        $declined.Exception.Message | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
+        $declined.TargetObject.Node | Should -Be $script:At[1]
+        $declined.TargetObject.Target | Should -Be 'm-3'
     }
 }
 
 Describe 'Get-XmipInstance lists the Instances of each Work Process and opens one' {
     # runtime-model.md section 22; ADR-0066, amendment 2026-11-25: one cmdlet
     # for the noun; an Instance takes no act, a Message that failed at its
-    # Work Process is retried or dismissed by Get-XmipScope -Journey.
+    # Work Process is a Journey, resumed or dismissed by Invoke-XmipAction.
     BeforeAll {
         $script:Place = Join-Path -Path $TestDrive -ChildPath 'instances'
         $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
@@ -1615,35 +1594,34 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
         $refusal.FullyQualifiedErrorId | Should -BeLike 'XmipInstanceNotFound*'
     }
 
-    It 'lists the Messages that failed in a queue, which Get-XmipScope retries' {
+    It 'lists the Messages that failed in a queue, each a Journey' {
         [object[]] $failed = @(Get-XmipInstance -Snapshot $script:Published -FailedMessage)
 
         $failed.Journey | Should -Be @('j-1')
         $failed[0] | Should -BeOfType ([Xmip.Operate.FailedMessageRecord])
+        $failed[0].Target | Should -Be 'j-1'
+        $failed[0].TypeNumber | Should -Be ([Xmip.Operate.ObjectTypeNumber]::Journey)
         (Get-Command -Name Get-XmipInstance).Parameters.Keys | Should -Not -Contain 'Retry'
-
-        $declined = {
-            Get-XmipScope -Snapshot $script:Published -Scope $failed[0].Node -Journey 'j-1' `
-                -Retry -Confirm:$false -ErrorAction Stop
-        } | Should -Throw -PassThru
-        $declined.Exception.Message | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
     }
 
-    It 'pipes a failed Message into Get-XmipScope, which takes its Node and Journey' {
+    It 'pipes a failed Message into Invoke-XmipAction, which takes its Node and Journey' {
         $piped = {
             Get-XmipInstance -Snapshot $script:Published -FailedMessage |
-                Get-XmipScope -Snapshot $script:Published -Dismiss -Confirm:$false `
-                    -ErrorAction Stop
+                Invoke-XmipAction -Snapshot $script:Published -Action 'Dismiss' `
+                    -Confirm:$false -ErrorAction Stop
         } | Should -Throw -PassThru
+        $piped.FullyQualifiedErrorId | Should -BeLike 'XmipActionRefused*'
         $piped.Exception.Message | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
-        $piped.TargetObject | Should -Be "the Message of the Journey j-1 at $($script:At[0])"
+        $piped.TargetObject.Node | Should -Be $script:At[0]
+        $piped.TargetObject.Target | Should -Be 'j-1'
     }
 }
 
-Describe 'Get-XmipScope lists the Messages that failed and retries or dismisses one' {
+Describe 'Get-XmipScope lists the Messages that failed, which Invoke-XmipAction acts on' {
     # runtime-model.md section 13: a Send Port's row says the last Message
-    # that failed there; Retry and Dismiss are parameters on the scope's
-    # cmdlet, not a cmdlet of their own.
+    # that failed there; a failed Message is a Journey, and its Resume and
+    # Dismiss are that type's actions (ADR-0052, amendment 2026-12-09), taken
+    # by Invoke-XmipAction on what the scope's cmdlet lists.
     BeforeAll {
         $script:Place = Join-Path -Path $TestDrive -ChildPath 'message'
         $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
@@ -1718,39 +1696,121 @@ Describe 'Get-XmipScope lists the Messages that failed and retries or dismisses 
         $none.Count | Should -Be 0
     }
 
-    It 'takes Retry and Dismiss as parameters, honors -WhatIf, and a snapshot declines them' {
-        (Get-Command -Name Get-XmipScope).Parameters.Keys |
-            Should -Contain 'Journey'
-        @(Get-XmipScope -Snapshot $script:Published -Scope $script:Port -Journey 'j-1' `
-                -Retry -WhatIf -ErrorAction Stop).Count | Should -Be 0
+    It 'takes no act: a failed Message''s Resume and Dismiss are Invoke-XmipAction''s' {
+        foreach ($act in @('Journey', 'Retry', 'Resume', 'Dismiss', 'Who', 'WhatIf')) {
+            (Get-Command -Name Get-XmipScope).Parameters.Keys | Should -Not -Contain $act
+        }
+        @(Get-XmipScope -Snapshot $script:Published -Scope $script:Sending -FailedMessage |
+                Invoke-XmipAction -Snapshot $script:Published -Action 'Resume' -WhatIf `
+                    -ErrorAction Stop).Count | Should -Be 0
 
-        foreach ($act in @(
-                @{ Scope = $script:Port; Retry = $true },
-                @{ Scope = $script:Sending; Dismiss = $true })) {
+        foreach ($action in @('Resume', 'Dismiss')) {
             $declined = {
-                Get-XmipScope -Snapshot $script:Published -Journey 'j-1' -Who 'alice' `
-                    -Confirm:$false -ErrorAction Stop @act
+                Get-XmipScope -Snapshot $script:Published -Scope $script:Port -FailedMessage |
+                    Invoke-XmipAction -Snapshot $script:Published -Action $action -Who 'alice' `
+                        -Confirm:$false -ErrorAction Stop
             } | Should -Throw -PassThru
 
-            $declined.FullyQualifiedErrorId | Should -BeLike 'XmipMessageActRefused*'
+            $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionRefused*'
             $declined.Exception.Message | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
+            $declined.TargetObject.Target | Should -Be 'j-1'
+            $declined.TargetObject.Action | Should -Be $action
         }
-        Get-FormatData -TypeName 'Xmip.Surface.MessageOperation' | Should -Not -BeNullOrEmpty
+    }
+}
+
+Describe 'Invoke-XmipAction takes the action of the type of what is piped in' {
+    # ADR-0052, amendment 2026-12-09: an action belongs to the type of an
+    # object; the cmdlets that list only find objects, and this one cmdlet
+    # takes any type's action, by its name, on what they found. A snapshot
+    # declines every action in its words (ADR-0014, amendment 2026-11-13).
+    BeforeAll {
+        $script:Place = Join-Path -Path $TestDrive -ChildPath 'actions'
+        $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
+        New-Item -ItemType Directory -Path $script:Place | Out-Null
+        Set-Content -LiteralPath $script:Published -Value @(
+            "node = `"$($script:Cluster.Scope)`""
+            '[[dead_messages]]'
+            "node = `"$($script:At[0])`""
+            'message = "m-1"'
+            'sequence = 1'
+            'location = "orders"'
+            'received_unix_nanos = 1000000000'
+            '[[subscriptions]]'
+            "node = `"$($script:At[1])`""
+            'name = "flat"'
+            'state = "active"'
+        )
     }
 
-    It 'refuses an act on a wildcard or a scope on no node, in words' {
-        $wildcard = {
-            Get-XmipScope -Snapshot $script:Published -Scope "$($script:Sending)/send/*" `
-                -Journey 'j-1' -Dismiss -Confirm:$false -ErrorAction Stop
-        } | Should -Throw -PassThru
-        $wildcard.FullyQualifiedErrorId | Should -BeLike 'XmipMessageScopeRefused*'
+    It 'is the one cmdlet that acts, and asks first: its impact is High' {
+        $command = Get-Command -Name Invoke-XmipAction
+        $command.Parameters.Keys | Should -Contain 'WhatIf'
+        $command.Parameters.Keys | Should -Contain 'Confirm'
+        $command.ImplementingType.GetCustomAttributes(
+            [System.Management.Automation.CmdletAttribute], $false)[0].ConfirmImpact |
+            Should -Be 'High'
+        $command.OutputType.Type | Should -Contain ([Xmip.Surface.ObjectActed])
+        Get-FormatData -TypeName 'Xmip.Surface.ObjectActed' | Should -Not -BeNullOrEmpty
 
-        $nowhere = {
-            Get-XmipScope -Snapshot $script:Published -Scope $script:Cluster.Scope `
-                -Journey 'j-1' -Retry -Confirm:$false -ErrorAction Stop
+        foreach ($name in @(
+                'Get-XmipDeadMessage', 'Get-XmipScope', 'Get-XmipInstance',
+                'Get-XmipSubscription', 'Get-XmipEventSubscription')) {
+            (Get-Command -Name $name).Parameters.Keys |
+                Should -Not -Contain 'WhatIf' -Because "$name only finds objects"
+        }
+    }
+
+    It 'acts on each type apart, one object out per object, in the order piped in' {
+        [object[]] $found = @(
+            Get-XmipSubscription -Snapshot $script:Published
+            Get-XmipDeadMessage -Snapshot $script:Published)
+
+        [object[]] $acted = @($found |
+                Invoke-XmipAction -Snapshot $script:Published -Action 'Pause' -Confirm:$false `
+                    -ErrorAction SilentlyContinue -ErrorVariable 'refused')
+
+        $acted.Count | Should -Be 2
+        $acted[0] | Should -BeOfType ([Xmip.Surface.ObjectActed])
+        $acted.Target | Should -Be @('flat', 'm-1')
+        $acted.Node | Should -Be @($script:At[1], $script:At[0])
+        $acted.Outcome | Should -Be @('Refused', 'Refused')
+        $acted[0].Said | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
+        $acted[1].Said | Should -BeLike "REFUSED: 'Pause' is no action of *"
+        @($refused | ForEach-Object { $_.FullyQualifiedErrorId -replace ',.*$' }) |
+            Should -Be @('XmipActionRefused', 'XmipActionUndeclared')
+    }
+
+    It 'refuses Retry, which no type declares: a failed Message is resumed' {
+        $journey = [Xmip.Operate.FailedMessageRecord]::new(
+            $script:At[0], 'invoices', 'j-1', 0, 'the far end refused it')
+
+        $refusal = {
+            $journey | Invoke-XmipAction -Snapshot $script:Published -Action 'Retry' `
+                -Confirm:$false -ErrorAction Stop
         } | Should -Throw -PassThru
-        $nowhere.FullyQualifiedErrorId | Should -BeLike 'XmipMessageActRefused*'
-        $nowhere.Exception.Message | Should -BeLike 'REFUSED*'
+
+        $refusal.FullyQualifiedErrorId | Should -BeLike 'XmipActionUndeclared*'
+        $refusal.Exception.Message | Should -BeLike '*Resume*'
+    }
+
+    It 'refuses what no action belongs to, in words' {
+        $refusal = {
+            'text' | Invoke-XmipAction -Snapshot $script:Published -Action 'Pause' `
+                -ErrorAction Stop
+        } | Should -Throw -PassThru
+
+        $refusal.FullyQualifiedErrorId | Should -BeLike 'XmipActionNoObject*'
+        $refusal.Exception.Message | Should -BeLike 'REFUSED: String is no object*'
+    }
+
+    It 'offers every declared action on Tab, read from the runtime' {
+        [object[]] $offered = @([Xmip.PowerShell.ActionWords]::new().CompleteArgument(
+                'Invoke-XmipAction', 'Action', 're', $null, $null))
+
+        $offered.CompletionText | Should -Contain 'replay'
+        $offered.CompletionText | Should -Contain 'resume'
+        $offered.CompletionText | Should -Not -Contain 'retry'
     }
 }
 

@@ -14,11 +14,11 @@ namespace Xmip.PowerShell;
 /// 2026-11-25), as <c>xmip instances</c> takes it: each Instance running,
 /// waiting for a Message of its key until its deadline, failed with its code
 /// and why, dismissed or completed, with its own values and turns. An
-/// Instance takes no act of its own: a Message that failed at a Work Process
-/// is retried or dismissed as every failed Message is, by
-/// <c>Get-XmipScope -Scope &lt;node&gt; -Journey &lt;id&gt; -Retry</c> or
-/// <c>-Dismiss</c>, its Journey the record's <c>FailedBy</c> or, with
-/// <c>-FailedMessage</c>, each failed Message's <c>Journey</c>. Which a call
+/// Instance takes no action of its own: a Message that failed at a Work
+/// Process is a Journey, resumed or dismissed as every failed Message is,
+/// with <c>-FailedMessage</c> piped into <c>Invoke-XmipAction -Action
+/// Resume</c> or <c>-Action Dismiss</c>; its Journey is the record's
+/// <c>FailedBy</c>. Which a call
 /// selects is <see cref="WorkProcessInstanceQuery"/>'s, the one every .NET
 /// surface asks. Objects out: <see cref="WorkProcessInstanceRecord"/>, opened
 /// with <c>Format-List</c>, or <see cref="FailedMessageRecord"/>.

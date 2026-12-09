@@ -134,40 +134,29 @@ public sealed class GetXmipHealthCommand : XmipSurfaceCommand
 /// (ADR-0056, amendment 2026-11-13).
 /// <para>A Send Port's row says, in its evidence, how many Messages failed
 /// there and the last with why (runtime-model.md section 13). The Messages
-/// that failed and the acts on one are parameters here rather than cmdlets
-/// of their own: <c>-FailedMessage</c> lists every one at or beneath the
-/// scope, a page of each Port from <c>-Offset</c>, at most <c>-Limit</c>, as
-/// <c>xmip message</c> lists them; <c>-Journey &lt;id&gt; -Retry</c> or
-/// <c>-Dismiss</c>, with -WhatIf and -Confirm, on the Send Port's scope or
-/// its node's, emits the <see cref="MessageOperation"/> <c>xmip
-/// message</c> renders. A Message that failed at a Work Process is acted on
-/// the same way at the node that runs it (runtime-model.md section 22;
-/// ADR-0066, amendment 2026-11-25), as <c>Get-XmipInstance</c> lists
-/// it.</para>
+/// that failed are a parameter here rather than a cmdlet of their own:
+/// <c>-FailedMessage</c> lists every one at or beneath the scope, a page of
+/// each Port from <c>-Offset</c>, at most <c>-Limit</c>, as <c>xmip
+/// message</c> lists them. Each is a Journey, and its Resume and Dismiss are
+/// the Journey type's actions, piped into <c>Invoke-XmipAction -Action
+/// Resume</c> or <c>-Action Dismiss</c>, the one cmdlet that acts on any
+/// object. A Message that failed at a Work Process is acted on the same way
+/// at the node that runs it (runtime-model.md section 22; ADR-0066,
+/// amendment 2026-11-25), as <c>Get-XmipInstance</c> lists it.</para>
 /// </remarks>
-[Cmdlet(
-    VerbsCommon.Get, "XmipScope",
-    DefaultParameterSetName = ReadSet,
-    SupportsShouldProcess = true)]
+[Cmdlet(VerbsCommon.Get, "XmipScope", DefaultParameterSetName = ReadSet)]
 [OutputType(typeof(ScopeItem), ParameterSetName = [ReadSet])]
-[OutputType(typeof(MessageOperation), ParameterSetName = [RetrySet, DismissSet])]
 [OutputType(typeof(FailedMessageRecord), ParameterSetName = [FailedSet])]
 public sealed class GetXmipScopeCommand : XmipSurfaceCommand
 {
     private const string ReadSet = "Read";
     private const string FailedSet = "Failed";
-    private const string RetrySet = "Retry";
-    private const string DismissSet = "Dismiss";
 
     /// <summary>
     /// <para type="description">The Xmip URI to describe, such as
     /// xmip:///&lt;cluster&gt;, or a wildcard over the scopes that exist, such
     /// as xmip:///&lt;cluster&gt;/node/*.
-    /// Omitted, the cluster the surface publishes. With -Journey, the one
-    /// Send Port's scope where its Message is said to have failed, such as
-    /// xmip:///&lt;cluster&gt;/node/&lt;node&gt;/send/&lt;Port&gt;, or its node's;
-    /// for a Message that failed at a Work Process, the node that runs it. A
-    /// failed Message piped in gives its Node.</para>
+    /// Omitted, the cluster the surface publishes.</para>
     /// </summary>
     [Parameter(Position = 0, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
     [Alias("Node")]
@@ -211,42 +200,6 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
     [Parameter(ParameterSetName = FailedSet)]
     public uint Limit { get; set; }
 
-    /// <summary>
-    /// <para type="description">The Journey of a Message that failed, by its identifier,
-    /// as its Send Port's row or Get-XmipInstance says it: the one -Retry or
-    /// -Dismiss acts on. A failed Message piped in gives its own.</para>
-    /// </summary>
-    [Parameter(
-        Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = RetrySet)]
-    [Parameter(
-        Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = DismissSet)]
-    public string? Journey { get; set; }
-
-    /// <summary>
-    /// <para type="description">Send the Message again, its tries begun anew,
-    /// from the end of its Send Port's queue — or from its place, where it
-    /// blocks its sequence. At a Work Process, its turn is taken again from
-    /// where its Instance stood.</para>
-    /// </summary>
-    [Parameter(Mandatory = true, ParameterSetName = RetrySet)]
-    public SwitchParameter Retry { get; set; }
-
-    /// <summary>
-    /// <para type="description">Give the Message up: written Dismissed, its
-    /// history, Message and Stream kept, and taken out of its Send Port's or
-    /// Work Process's queue; at a Work Process, the Instance it failed
-    /// ends.</para>
-    /// </summary>
-    [Parameter(Mandatory = true, ParameterSetName = DismissSet)]
-    public SwitchParameter Dismiss { get; set; }
-
-    /// <summary>
-    /// <para type="description">Who acts on the Message, as the node's audit
-    /// records it. The current user when omitted.</para>
-    /// </summary>
-    [Parameter(ParameterSetName = RetrySet)]
-    [Parameter(ParameterSetName = DismissSet)]
-    public string? Who { get; set; }
 
     /// <inheritdoc />
     protected override void Process()
@@ -254,13 +207,6 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
         if (ParameterSetName == FailedSet)
         {
             Failed();
-
-            return;
-        }
-
-        if (ParameterSetName != ReadSet)
-        {
-            Act(ParameterSetName == RetrySet ? MessageAct.Retry : MessageAct.Dismiss);
 
             return;
         }
@@ -338,61 +284,11 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
     }
 
     // A blocked key, said loud: every Message of its key waits behind the
-    // first that failed until it is retried or dismissed (ADR-0024,
+    // first that failed until it is resumed or dismissed (ADR-0024,
     // amendment 2026-10-27).
     private static string Blocking(FailedMessagePort port)
     {
         return $"{port.Node} Send Port {port.SendPort} blocks its sequence: every Message of "
-            + "its key waits behind the first that failed until it is retried or dismissed";
-    }
-
-    // An act names one Message on one scope, no wildcard: the node that sends
-    // its Send Port or runs its Work Process, or the Port's scope beneath it.
-    private void Act(MessageAct act)
-    {
-        string journey = Journey ?? string.Empty;
-        string target = $"the Message of the Journey {journey} at {string.Join(", ", Scope)}";
-
-        if (Scope is not [var scope] || WildcardPattern.ContainsWildcardCharacters(scope))
-        {
-            Refuse(new ErrorRecord(
-                new ArgumentException(
-                    $"REFUSED: to {MessageOperation.Word(act)} {target}, name one scope: the "
-                    + "Send Port's, such as xmip:///<cluster>/node/<node>/send/<Port>, or the "
-                    + "node's that sends it or runs its Work Process."),
-                "XmipMessageScopeRefused",
-                ErrorCategory.InvalidArgument,
-                target));
-
-            return;
-        }
-
-        if (!ShouldProcess(target, MessageOperation.Word(act)))
-        {
-            return;
-        }
-
-        Acting(target);
-        MessageOperation done =
-            Surface.Act(scope, journey, act, ScopeOperation.Who(Who), caller: null);
-
-        if (done.Outcome == ActOutcome.Refused)
-        {
-            Refuse(new ErrorRecord(
-                new InvalidOperationException(done.Result),
-                "XmipMessageActRefused",
-                ErrorCategory.InvalidOperation,
-                target));
-
-            return;
-        }
-
-        if (done.Outcome == ActOutcome.Asked)
-        {
-            WriteWarning(done.Result);
-        }
-
-        Acted(target, done.Result);
-        WriteObject(done);
+            + "its key waits behind the first that failed until it is resumed or dismissed";
     }
 }

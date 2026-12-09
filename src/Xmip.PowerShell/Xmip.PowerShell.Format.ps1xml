@@ -604,32 +604,6 @@
       </TableControl>
     </View>
     <View>
-      <Name>Xmip.Surface.EventSubscriptionOperation</Name>
-      <ViewSelectedBy>
-        <TypeName>Xmip.Surface.EventSubscriptionOperation</TypeName>
-      </ViewSelectedBy>
-      <TableControl>
-        <TableHeaders>
-          <TableColumnHeader><Label>Act</Label><Width>7</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Outcome</Label><Width>7</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Node</Label><Width>28</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Id</Label><Width>4</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Result</Label></TableColumnHeader>
-        </TableHeaders>
-        <TableRowEntries>
-          <TableRowEntry>
-            <TableColumnItems>
-              <TableColumnItem><PropertyName>Act</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>switch ($_.Outcome) { 'Taken' { 'OK' } 'Asked' { 'ASKED' } default { 'REFUSED' } }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><PropertyName>Node</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Id</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Result</PropertyName></TableColumnItem>
-            </TableColumnItems>
-          </TableRowEntry>
-        </TableRowEntries>
-      </TableControl>
-    </View>
-    <View>
       <Name>Xmip.Operate.SubscriptionRecord</Name>
       <ViewSelectedBy>
         <TypeName>Xmip.Operate.SubscriptionRecord</TypeName>
@@ -660,32 +634,6 @@
               <TableColumnItem><PropertyName>PickedUp</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Held</PropertyName></TableColumnItem>
               <TableColumnItem><ScriptBlock>[Xmip.Surface.English]::Age($_.Since)</ScriptBlock></TableColumnItem>
-            </TableColumnItems>
-          </TableRowEntry>
-        </TableRowEntries>
-      </TableControl>
-    </View>
-    <View>
-      <Name>Xmip.Surface.SubscriptionOperation</Name>
-      <ViewSelectedBy>
-        <TypeName>Xmip.Surface.SubscriptionOperation</TypeName>
-      </ViewSelectedBy>
-      <TableControl>
-        <TableHeaders>
-          <TableColumnHeader><Label>Act</Label><Width>7</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Outcome</Label><Width>7</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Node</Label><Width>28</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Name</Label><Width>16</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Result</Label></TableColumnHeader>
-        </TableHeaders>
-        <TableRowEntries>
-          <TableRowEntry>
-            <TableColumnItems>
-              <TableColumnItem><PropertyName>Act</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>switch ($_.Outcome) { 'Taken' { 'OK' } 'Asked' { 'ASKED' } default { 'REFUSED' } }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><PropertyName>Node</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Result</PropertyName></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>
@@ -799,32 +747,6 @@
       </ListControl>
     </View>
     <View>
-      <Name>Xmip.Surface.DeadMessageOperation</Name>
-      <ViewSelectedBy>
-        <TypeName>Xmip.Surface.DeadMessageOperation</TypeName>
-      </ViewSelectedBy>
-      <TableControl>
-        <TableHeaders>
-          <TableColumnHeader><Label>Act</Label><Width>7</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Outcome</Label><Width>7</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Node</Label><Width>28</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Message</Label><Width>38</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Result</Label></TableColumnHeader>
-        </TableHeaders>
-        <TableRowEntries>
-          <TableRowEntry>
-            <TableColumnItems>
-              <TableColumnItem><PropertyName>Act</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>switch ($_.Outcome) { 'Taken' { 'OK' } 'Asked' { 'ASKED' } default { 'REFUSED' } }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><PropertyName>Node</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Message</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Result</PropertyName></TableColumnItem>
-            </TableColumnItems>
-          </TableRowEntry>
-        </TableRowEntries>
-      </TableControl>
-    </View>
-    <View>
       <Name>Xmip.Surface.SecretOperation</Name>
       <ViewSelectedBy>
         <TypeName>Xmip.Surface.SecretOperation</TypeName>
@@ -894,27 +816,31 @@
         </TableRowEntries>
       </TableControl>
     </View>
+    <!-- What came of an action on one object (Invoke-XmipAction): one row
+         per object, every type alike. -->
     <View>
-      <Name>Xmip.Surface.MessageOperation</Name>
+      <Name>Xmip.Surface.ObjectActed</Name>
       <ViewSelectedBy>
-        <TypeName>Xmip.Surface.MessageOperation</TypeName>
+        <TypeName>Xmip.Surface.ObjectActed</TypeName>
       </ViewSelectedBy>
       <TableControl>
         <TableHeaders>
-          <TableColumnHeader><Label>Act</Label><Width>7</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Action</Label><Width>8</Width></TableColumnHeader>
           <TableColumnHeader><Label>Outcome</Label><Width>7</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Type</Label><Width>18</Width></TableColumnHeader>
           <TableColumnHeader><Label>Node</Label><Width>28</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Journey</Label><Width>38</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Result</Label></TableColumnHeader>
+          <TableColumnHeader><Label>Target</Label><Width>38</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Said</Label></TableColumnHeader>
         </TableHeaders>
         <TableRowEntries>
           <TableRowEntry>
             <TableColumnItems>
-              <TableColumnItem><PropertyName>Act</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Action</PropertyName></TableColumnItem>
               <TableColumnItem><ScriptBlock>switch ($_.Outcome) { 'Taken' { 'OK' } 'Asked' { 'ASKED' } default { 'REFUSED' } }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><PropertyName>Type</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Node</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Journey</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Result</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Target</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Said</PropertyName></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>
