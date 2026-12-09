@@ -2060,14 +2060,17 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
         $opened | Should -BeOfType ([Xmip.Surface.ReportProbed])
         $opened.Node | Should -Be $script:Storing
         $opened.Row | Should -Be $script:Quest.Row
+        $opened.Done | Should -Be 'probed'
+        $opened.Detail | Should -Not -BeNullOrEmpty
         $opened.Tally[0] | Should -BeOfType ([Xmip.Surface.ReportCount])
         ($opened.Tally | Measure-Object -Property Count -Sum).Sum | Should -Be $opened.Rows.Count
         $opened.Rows[0] | Should -BeOfType ([Xmip.Surface.ReportRow])
         Get-FormatData -TypeName 'Xmip.Surface.ReportRow' | Should -Not -BeNullOrEmpty
 
         $full = Get-XmipReport @script:Probing -Row $opened.Rows[0].Name
-        $full | Should -BeOfType ([Xmip.Surface.ReportRequirement])
+        $full | Should -BeOfType ([Xmip.Surface.ReportFull])
         $full.Name | Should -Be $opened.Rows[0].Name
+        $full.Detail | Should -Be $opened.Rows[0].Detail
 
         # The probe is audited where the module's records go, and read back.
         (Get-XmipReport -Name $script:Quest.Name).TookMilliseconds | Should -Not -BeNullOrEmpty

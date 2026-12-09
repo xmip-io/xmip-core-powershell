@@ -308,15 +308,18 @@ The first emits a `ReportEntry` for every Report, Xmip's own and every one a
 module adds, or the one named: its `Kind` and its kind's `Words` — *Report*,
 presenting data that already exists, or *Probing report*, presenting what a
 Quest probes first — whether it is `Available`, what to `Expect` (*last
-probe took 4 ms*, *not probed yet* or *not yet available*) and, for a quick
-one, `PresentedBy`, the cmdlet that presents it.
+probe took 4 ms*, *not probed yet* or *not yet available*), whether the
+runtime `Opens` it, and, for a quick one another cmdlet presents,
+`PresentedBy`, that cmdlet.
 
-The second opens a Report whose Quest probes a node's configuration, or a
-cluster's `cluster.xmip` sliced for `-Node`, and changes nothing. It emits
-the `ReportProbed` — its `Tally`, a `ReportCount` per state, its `Row`, what
-a row is called, and `Rows`, a `ReportRow` per requirement — or with `-Row`
-that `ReportRequirement` in full, with what is behind it and the actions
-that close it. Tab offers the names, the choices and the rows from the
+The second opens a Report the runtime opens on a node's configuration, or
+a cluster's `cluster.xmip` sliced for `-Node`, reading it or probing it with
+a Quest, and changes nothing (amendment 2026-12-09). It emits the
+`ReportProbed` — `Done`, *read* or *probed*, its `Tally`, a `ReportCount`
+per state, its `Row` and `Detail`, what a row and its detail are called,
+and `Rows`, a `ReportRow` per item — or with `-Row` that row in full, a
+`ReportFull`, with what is behind it and the actions that close it. Tab
+offers the names, the choices and the rows from the
 runtime's answer, quoting one that holds a space. The Regulation Report's
 choices are Xmip's own regulations — `GDPR`, `PDL`, `CLOUD Act`,
 `e-Evidence`, `Data Act` and `AI Act` (ADR-0072, amendment 2026-12-08) — and
@@ -324,8 +327,9 @@ any a module adds; what is behind a requirement is a Location, a Stream, a
 setting or a record of Xmip's own, such as `ADR-0045`. A quick or not yet
 available Report given
 `-Configuration` is refused before the file is read, and a name, a choice
-or a row that is none is refused in the runtime's words. Each probe is
-audited by the runtime as `quest.probe` under program `Xmip.PowerShell`. The
+or a row that is none is refused in the runtime's words. Each opening is
+audited by the runtime under program `Xmip.PowerShell`: a probe as
+`quest.probe`, a read as `report.read`. The
 list and every answer are the runtime's (`xmip_operate.h` section 25,
 through `ReportCatalog` in `Xmip.Surface`); a remote build of the runtime
 refuses it in words.
@@ -516,7 +520,7 @@ so an Observer may run it (ADR-0009, amendment 2026-09-06).
 
 `Xmip.PowerShell.Format.ps1xml` ships beside the module and is named in the
 manifest: a view for every type a cmdlet emits, a list view where one record
-is opened (`DeadMessageRecord`, `ReportProbed`, `ReportRequirement`). A
+is opened (`DeadMessageRecord`, `ReportProbed`, `ReportFull`). A
 mood, an age and a figure are the words `English` in `Xmip.Surface` says,
 the words `xmip` and the web views say; an outcome is OK or REFUSED;
 `Format-List` still shows everything. A `ScopeItem`'s row wraps, so a node's

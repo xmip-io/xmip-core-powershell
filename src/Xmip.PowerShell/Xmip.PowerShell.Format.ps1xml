@@ -969,7 +969,7 @@
               <ListItem><PropertyName>Parameter</PropertyName></ListItem>
               <ListItem><PropertyName>Title</PropertyName></ListItem>
               <ListItem><PropertyName>Node</PropertyName></ListItem>
-              <ListItem><Label>Took</Label><ScriptBlock>"$($_.TookMilliseconds) ms"</ScriptBlock></ListItem>
+              <ListItem><Label>Took</Label><ScriptBlock>"$($_.Done) in $($_.TookMilliseconds) ms, nothing changed"</ScriptBlock></ListItem>
               <ListItem><Label>Tally</Label><ScriptBlock>$_.Tally -join ', '</ScriptBlock></ListItem>
               <ListItem><Label>Rows</Label><ScriptBlock>($_.Rows | ForEach-Object { "$($_.State): $($_.Name)" }) -join [Environment]::NewLine</ScriptBlock></ListItem>
             </ListItems>
@@ -986,30 +986,30 @@
         <TableHeaders>
           <TableColumnHeader><Label>State</Label><Width>14</Width></TableColumnHeader>
           <TableColumnHeader><Label>Name</Label><Width>40</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Citation</Label></TableColumnHeader>
+          <TableColumnHeader><Label>Detail</Label></TableColumnHeader>
         </TableHeaders>
         <TableRowEntries>
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem><PropertyName>State</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Citation</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Detail</PropertyName></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>
       </TableControl>
     </View>
     <View>
-      <Name>Xmip.Surface.ReportRequirement</Name>
+      <Name>Xmip.Surface.ReportFull</Name>
       <ViewSelectedBy>
-        <TypeName>Xmip.Surface.ReportRequirement</TypeName>
+        <TypeName>Xmip.Surface.ReportFull</TypeName>
       </ViewSelectedBy>
       <ListControl>
         <ListEntries>
           <ListEntry>
             <ListItems>
               <ListItem><PropertyName>Name</PropertyName></ListItem>
-              <ListItem><PropertyName>Citation</PropertyName></ListItem>
+              <ListItem><PropertyName>Detail</PropertyName></ListItem>
               <ListItem><PropertyName>State</PropertyName></ListItem>
               <ListItem><PropertyName>Says</PropertyName></ListItem>
               <ListItem><Label>Behind</Label><ScriptBlock>$_.Behind -join [Environment]::NewLine</ScriptBlock></ListItem>
