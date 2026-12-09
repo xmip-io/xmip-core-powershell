@@ -669,7 +669,10 @@
     </View>
     <View>
       <Name>Xmip.Operate.DeadMessageRecord.Opened</Name>
+      <!-- One Message named is written as DeadMessageRecord#Opened, so this
+           list is its default; a listed one is a table, this its list. -->
       <ViewSelectedBy>
+        <TypeName>Xmip.Operate.DeadMessageRecord#Opened</TypeName>
         <TypeName>Xmip.Operate.DeadMessageRecord</TypeName>
       </ViewSelectedBy>
       <ListControl>
@@ -723,7 +726,11 @@
     </View>
     <View>
       <Name>Xmip.Operate.WorkProcessInstanceRecord.Opened</Name>
+      <!-- One Instance named is written as WorkProcessInstanceRecord#Opened,
+           so this list is its default; a listed one is a table, this its
+           list. -->
       <ViewSelectedBy>
+        <TypeName>Xmip.Operate.WorkProcessInstanceRecord#Opened</TypeName>
         <TypeName>Xmip.Operate.WorkProcessInstanceRecord</TypeName>
       </ViewSelectedBy>
       <ListControl>

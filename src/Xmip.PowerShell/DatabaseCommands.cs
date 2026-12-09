@@ -20,6 +20,12 @@ namespace Xmip.PowerShell;
 /// <see cref="RuntimeDatabases"/> <c>xmip database</c> uses, and written
 /// by the <see cref="DatabaseScripts"/> it uses.
 /// </remarks>
+/// <example>
+/// <code>Get-XmipDatabaseScript -Server postgresql -From 1 -Path upgrade</code>
+/// <para>The scripts that bring each Xmip database on a PostgreSQL server
+/// from schema version 1 to this build's, written into the folder upgrade
+/// for IT to run as the schema's owner.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "XmipDatabaseScript", SupportsShouldProcess = true)]
 [OutputType(typeof(DatabaseScript))]
 public sealed class GetXmipDatabaseScriptCommand : XmipCommand

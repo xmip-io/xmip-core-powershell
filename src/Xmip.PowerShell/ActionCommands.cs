@@ -35,6 +35,20 @@ namespace Xmip.PowerShell;
 /// or sent: no confirmation, and no object out for what it would have
 /// asked.</para>
 /// </remarks>
+/// <example>
+/// <code>Get-XmipSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt; |
+///     Invoke-XmipAction -Action Pause -WhatIf -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Says, for each Subscription the node routes by, whether it would be
+/// paused, and why not where it would not, nothing asked.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipScope -Scope xmip:///&lt;cluster&gt;/node/&lt;node&gt; -FailedMessage `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt; |
+///     Invoke-XmipAction -Action Dismiss -Who alice -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Gives up for good every Message that failed at a Send Port of the
+/// node, after asking, each audited as alice's.</para>
+/// </example>
 [Cmdlet(
     VerbsLifecycle.Invoke, "XmipAction",
     SupportsShouldProcess = true,

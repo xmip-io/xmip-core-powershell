@@ -16,12 +16,33 @@ namespace Xmip.PowerShell;
 /// it is not a dead
 /// letter queue: a failed Message never goes there. Which entries a call
 /// selects and in what order is <see cref="DeadMessageQuery"/>'s, the one
-/// every surface asks. Objects out: <see cref="DeadMessageRecord"/>, opened
-/// with <c>Format-List</c>. A Message there has no Journey, and its Replay is
+/// every surface asks. Objects out: <see cref="DeadMessageRecord"/>, a
+/// table; one named by <c>-Message</c> is opened, shown as a list of
+/// everything it holds. A Message there has no Journey, and its Replay is
 /// the Message's action, not this cmdlet's (ADR-0052, amendment
 /// 2026-12-09): an entry piped into <c>Invoke-XmipAction -Action Replay</c>
 /// is replayed, with -WhatIf and -Confirm.
 /// </remarks>
+/// <example>
+/// <code>Get-XmipDeadMessage -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Every Message the node's Dead Message Queue keeps, oldest first,
+/// asked of the node on this machine at that local endpoint.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipDeadMessage -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
+///     -Message 0199c3d2-5e7a-7b10-8f3e-2a6b9c4d1e05 `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>That Message opened: its gate verdicts, its promoted properties and
+/// why each Subscription declined it.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipDeadMessage -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
+///     -Message 0199c3d2-5e7a-7b10-8f3e-2a6b9c4d1e05 -Local xmip-&lt;cluster&gt;-&lt;node&gt; |
+///     Invoke-XmipAction -Action Replay -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Once a Subscription is added or fixed, routes the Message again
+/// against the node's Subscriptions of now.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "XmipDeadMessage")]
 [OutputType(typeof(DeadMessageRecord))]
 public sealed class GetXmipDeadMessageCommand : XmipSurfaceCommand
@@ -103,7 +124,17 @@ public sealed class GetXmipDeadMessageCommand : XmipSurfaceCommand
 
         foreach (DeadMessageRecord entry in chosen)
         {
-            WriteObject(entry);
+            // One Message named is opened: its gate verdicts, promoted
+            // properties and every Subscription's decline, as xmip
+            // dead-messages --message shows it.
+            if (Message is { Length: > 0 })
+            {
+                WriteOpened(entry);
+            }
+            else
+            {
+                WriteObject(entry);
+            }
         }
     }
 }
