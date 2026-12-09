@@ -5,8 +5,8 @@ using Xmip.Surface;
 namespace Xmip.PowerShell;
 
 /// <summary>
-/// <para type="synopsis">The Event subscriptions the cluster's nodes hold,
-/// and pause, resume or remove on one of them.</para>
+/// <para type="synopsis">The Event subscriptions the cluster's nodes
+/// hold.</para>
 /// <para type="description">An Event subscription's node is the one its
 /// subscriber connected to, not the one it hears: it hears the matching
 /// Events of every node of the cluster (ADR-0065, amendment 2026-10-02). The
@@ -16,39 +16,27 @@ namespace Xmip.PowerShell;
 /// &lt;time&gt;: &lt;why&gt;".</para>
 /// </summary>
 /// <remarks>
-/// One cmdlet for the noun, the act a parameter on it (ADR-0014, amendment
-/// 2026-09-15; ADR-0065, amendment 2026-09-29), as <c>xmip
-/// event-subscriptions</c> takes it as an option. Not a Subscription, which
-/// picks a published Message up (<c>Get-XmipSubscription</c>). Which Event
-/// subscriptions a call selects and in what order is
-/// <see cref="EventSubscriptionQuery"/>'s, the one every surface asks, and
-/// how an act reaches the node that holds the subscription is the
-/// surface's. Listing, objects out:
-/// <see cref="EventSubscriptionRecord"/>. Acting, with -WhatIf and -Confirm:
-/// <see cref="EventSubscriptionOperation"/>, one per subscription, and a
-/// subscription listed by an earlier call pipes into an act by its Node and
-/// Id.
+/// One cmdlet for the noun (ADR-0014, amendment 2026-09-15; ADR-0065,
+/// amendment 2026-09-29), as <c>xmip event-subscriptions</c> lists them. Not
+/// a Subscription, which picks a published Message up
+/// (<c>Get-XmipSubscription</c>). Which Event subscriptions a call selects
+/// and in what order is <see cref="EventSubscriptionQuery"/>'s, the one
+/// every surface asks. Objects out: <see cref="EventSubscriptionRecord"/>.
+/// Its Pause, Resume and Remove are the Event subscription type's actions,
+/// piped into <c>Invoke-XmipAction -Action Pause</c>, <c>-Action
+/// Resume</c> or <c>-Action Remove</c>, the one cmdlet that acts on any
+/// object.
 /// </remarks>
-[Cmdlet(
-    VerbsCommon.Get, "XmipEventSubscription",
-    DefaultParameterSetName = ListSet,
-    SupportsShouldProcess = true)]
-[OutputType(typeof(EventSubscriptionRecord), ParameterSetName = [ListSet])]
-[OutputType(
-    typeof(EventSubscriptionOperation), ParameterSetName = [PauseSet, ResumeSet, RemoveSet])]
+[Cmdlet(VerbsCommon.Get, "XmipEventSubscription")]
+[OutputType(typeof(EventSubscriptionRecord))]
 public sealed class GetXmipEventSubscriptionCommand : XmipSurfaceCommand
 {
-    private const string ListSet = "List";
-    private const string PauseSet = "Pause";
-    private const string ResumeSet = "Resume";
-    private const string RemoveSet = "Remove";
-
     /// <summary>
     /// <para type="description">A scope pattern, * and ?, over each
     /// subscription's node and the scope its filter reaches — */&lt;node&gt;
     /// is everything that node holds.</para>
     /// </summary>
-    [Parameter(Position = 0, ParameterSetName = ListSet)]
+    [Parameter(Position = 0)]
     [SupportsWildcards]
     public string? Pattern { get; set; }
 
@@ -56,15 +44,9 @@ public sealed class GetXmipEventSubscriptionCommand : XmipSurfaceCommand
     /// <para type="description">Where the drill stands: a cluster, such as
     /// xmip:///&lt;cluster&gt;, or a node, such as
     /// xmip:///&lt;cluster&gt;/node/&lt;node&gt;, and every
-    /// subscription held there. An act names the node.</para>
+    /// subscription held there.</para>
     /// </summary>
-    [Parameter(ParameterSetName = ListSet)]
-    [Parameter(
-        Mandatory = true, ParameterSetName = PauseSet, ValueFromPipelineByPropertyName = true)]
-    [Parameter(
-        Mandatory = true, ParameterSetName = ResumeSet, ValueFromPipelineByPropertyName = true)]
-    [Parameter(
-        Mandatory = true, ParameterSetName = RemoveSet, ValueFromPipelineByPropertyName = true)]
+    [Parameter]
     [Alias("Node")]
     public string? Location { get; set; }
 
@@ -72,13 +54,7 @@ public sealed class GetXmipEventSubscriptionCommand : XmipSurfaceCommand
     /// <para type="description">One Event subscription, by its number on its
     /// node.</para>
     /// </summary>
-    [Parameter(ParameterSetName = ListSet)]
-    [Parameter(
-        Mandatory = true, ParameterSetName = PauseSet, ValueFromPipelineByPropertyName = true)]
-    [Parameter(
-        Mandatory = true, ParameterSetName = ResumeSet, ValueFromPipelineByPropertyName = true)]
-    [Parameter(
-        Mandatory = true, ParameterSetName = RemoveSet, ValueFromPipelineByPropertyName = true)]
+    [Parameter]
     public ulong? Id { get; set; }
 
     /// <summary>
@@ -86,44 +62,15 @@ public sealed class GetXmipEventSubscriptionCommand : XmipSurfaceCommand
     /// node, action, state, queued, delivered, missed or since. Omitted,
     /// subscriber.</para>
     /// </summary>
-    [Parameter(ParameterSetName = ListSet)]
+    [Parameter]
     [ArgumentCompleter(typeof(EventSubscriptionColumns))]
     public string? Sort { get; set; }
 
     /// <summary>
     /// <para type="description">Greatest first. Omitted, least first.</para>
     /// </summary>
-    [Parameter(ParameterSetName = ListSet)]
+    [Parameter]
     public SwitchParameter Descending { get; set; }
-
-    /// <summary>
-    /// <para type="description">Hold the Event subscription's delivery; its queue
-    /// keeps filling up to its capacity, and what a full queue refuses is
-    /// counted as missed.</para>
-    /// </summary>
-    [Parameter(Mandatory = true, ParameterSetName = PauseSet)]
-    public SwitchParameter Pause { get; set; }
-
-    /// <summary>
-    /// <para type="description">Deliver again, what queued first.</para>
-    /// </summary>
-    [Parameter(Mandatory = true, ParameterSetName = ResumeSet)]
-    public SwitchParameter Resume { get; set; }
-
-    /// <summary>
-    /// <para type="description">Unsubscribe it.</para>
-    /// </summary>
-    [Parameter(Mandatory = true, ParameterSetName = RemoveSet)]
-    public SwitchParameter Remove { get; set; }
-
-    /// <summary>
-    /// <para type="description">Who acts, as the node's audit records it. The
-    /// current user when omitted.</para>
-    /// </summary>
-    [Parameter(ParameterSetName = PauseSet)]
-    [Parameter(ParameterSetName = ResumeSet)]
-    [Parameter(ParameterSetName = RemoveSet)]
-    public string? Who { get; set; }
 
     /// <summary>What this invocation asks, in the query's words.</summary>
     public EventSubscriptionQuery Query()
@@ -161,77 +108,17 @@ public sealed class GetXmipEventSubscriptionCommand : XmipSurfaceCommand
             return;
         }
 
-        if (ParameterSetName == ListSet)
+        foreach (EventSubscriptionRecord entry in chosen)
         {
-            foreach (EventSubscriptionRecord entry in chosen)
-            {
-                WriteObject(entry);
-            }
-
-            // Read-only, on the warning stream beside the records: what the
-            // nodes here do not hear, so no Event is missing silently.
-            foreach (UnheardRecord gone in unheard)
-            {
-                WriteWarning(EventSubscriptionQuery.Line(gone));
-            }
-
-            return;
+            WriteObject(entry);
         }
 
-        Act(chosen);
-    }
-
-    private void Act(IReadOnlyList<EventSubscriptionRecord> chosen)
-    {
-        EventSubscriptionAct act = ParameterSetName switch
+        // Read-only, on the warning stream beside the records: what the
+        // nodes here do not hear, so no Event is missing silently.
+        foreach (UnheardRecord gone in unheard)
         {
-            PauseSet => EventSubscriptionAct.Pause,
-            ResumeSet => EventSubscriptionAct.Resume,
-            _ => EventSubscriptionAct.Remove,
-        };
-        string target = $"Event subscription {Id} on {Location}";
-
-        if (Location is null || ScopeTree.Node(Location).Length == 0
-            || chosen.SingleOrDefault(entry => ScopeTree.Beneath(Location, entry.Node))
-                is not { } one)
-        {
-            Refuse(new ErrorRecord(
-                new ItemNotFoundException(
-                    $"REFUSED: no {target} is listed; it was removed, or never made."),
-                "XmipEventSubscriptionNotFound",
-                ErrorCategory.ObjectNotFound,
-                target));
-
-            return;
+            WriteWarning(EventSubscriptionQuery.Line(gone));
         }
-
-        if (!ShouldProcess(target, EventSubscriptionOperation.Word(act)))
-        {
-            return;
-        }
-
-        Acting(target);
-        EventSubscriptionOperation done =
-            Surface.Act(one, act, ScopeOperation.Who(Who), caller: null);
-
-        if (done.Outcome == ActOutcome.Refused)
-        {
-            Refuse(new ErrorRecord(
-                new InvalidOperationException(done.Result),
-                "XmipEventSubscriptionActRefused",
-                ErrorCategory.InvalidOperation,
-                target));
-
-            return;
-        }
-
-        if (done.Outcome == ActOutcome.Asked)
-        {
-            WriteWarning(done.Result);
-        }
-
-        Acted(target, done.Result);
-        WriteObject(done);
     }
 }
 

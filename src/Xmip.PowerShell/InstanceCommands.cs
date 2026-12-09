@@ -26,11 +26,11 @@ namespace Xmip.PowerShell;
 /// first, across Work Processes and nodes, or as <c>-Sort</c> and
 /// <c>-Order</c> ask, the identifier breaking a tie (ADR-0066, amendment
 /// 2026-12-08; the owner: "The instances, sorted by id does not help"). An
-/// Instance takes no act of its own: a Message that failed at a Work Process
-/// is retried or dismissed as every failed Message is, by
-/// <c>Get-XmipScope -Scope &lt;node&gt; -Journey &lt;id&gt; -Retry</c> or
-/// <c>-Dismiss</c>, its Journey the record's <c>FailedBy</c> or, with
-/// <c>-FailedMessage</c>, each failed Message's <c>Journey</c>. Which a call
+/// Instance takes no action of its own: a Message that failed at a Work
+/// Process is a Journey, resumed or dismissed as every failed Message is,
+/// with <c>-FailedMessage</c> piped into <c>Invoke-XmipAction -Action
+/// Resume</c> or <c>-Action Dismiss</c>; its Journey is the record's
+/// <c>FailedBy</c>. Which a call
 /// selects is <see cref="WorkProcessInstanceQuery"/>'s, the one every .NET
 /// surface asks. Objects out: <see cref="WorkProcessInstanceRecord"/>, opened
 /// with <c>Format-List</c>, or <see cref="FailedMessageRecord"/>.

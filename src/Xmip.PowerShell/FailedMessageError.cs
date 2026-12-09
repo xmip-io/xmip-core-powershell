@@ -7,7 +7,7 @@ namespace Xmip.PowerShell;
 /// <summary>
 /// The non-terminating error <c>Get-XmipScope -FailedMessage</c> writes where
 /// a list of the Messages that failed is no answer, in the sentence
-/// <c>xmip message</c> says it with (<see cref="MessageOperation.Unlisted"/>):
+/// <c>xmip message</c> says it with (<see cref="FailedMessageReader.Unlisted"/>):
 /// <c>XmipFailedMessagesNotListed</c> where the surface cannot list them,
 /// <c>XmipFailedMessagesUnanswered</c> where it asked and Xmip Storage did not
 /// answer.
@@ -29,7 +29,7 @@ public static class FailedMessageError
         bool asked = failed.Failure.Length > 0;
 
         return new ErrorRecord(
-            new InvalidOperationException(MessageOperation.Unlisted(failed, scope, source)),
+            new InvalidOperationException(FailedMessageReader.Unlisted(failed, scope, source)),
             asked ? "XmipFailedMessagesUnanswered" : "XmipFailedMessagesNotListed",
             asked ? ErrorCategory.ReadError : ErrorCategory.ResourceUnavailable,
             scope);
