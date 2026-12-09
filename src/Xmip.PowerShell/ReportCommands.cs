@@ -34,9 +34,12 @@ namespace Xmip.PowerShell;
 /// the <see cref="ReportRow"/> objects, each with its Cells in the columns'
 /// order and what the runtime Says of it, or with -Row the
 /// <see cref="ReportRequirement"/> in full. The Firewall Report takes no
-/// -Parameter and opens no -Row: a row per crossing the node makes, inbound
-/// and outbound, each already in full, with what trying it against the
-/// firewall the cluster's file names beside it found (ADR-0072, amendment
+/// -Parameter and opens no -Row: a row per crossing every node of the
+/// cluster's file makes, inbound and outbound, each already in full, open,
+/// closed or not declared by the firewall the file names beside it, and how
+/// often Xmip attempted it, how often it was refused and when last, counted
+/// from the publication -Publication names; refused attempts first, then
+/// attempts no opening names, then openings never used (ADR-0072, amendment
 /// 2026-12-08).
 /// </remarks>
 [Cmdlet(VerbsCommon.Get, "XmipReport", DefaultParameterSetName = ListSet)]
@@ -104,6 +107,17 @@ public sealed class GetXmipReportCommand : XmipCommand
     public string? Row { get; set; }
 
     /// <summary>
+    /// <para type="description">A publication, by its path — a node's own or
+    /// its cluster's gathered one: the Firewall Report counts from it how
+    /// often Xmip attempted each crossing, how often it was refused and when
+    /// last; every other Report ignores it. Without one, nothing is counted.
+    /// Read, never changed.</para>
+    /// </summary>
+    [Parameter(ParameterSetName = OpenSet)]
+    [ValidateNotNullOrWhiteSpace]
+    public string? Publication { get; set; }
+
+    /// <summary>
     /// <para type="description">The runtime's native library to ask.
     /// Omitted, it is found by the one rule: XMIP_RUNTIME_LIBRARY, else beside
     /// the module.</para>
@@ -143,6 +157,9 @@ public sealed class GetXmipReportCommand : XmipCommand
                     Parameter = Parameter,
                     Row = Row,
                     Node = Node,
+                    Publication = Publication is null
+                        ? null
+                        : File.ReadAllText(GetUnresolvedProviderPathFromPSPath(Publication)),
                 };
                 ReportProbed probed = ReportCatalog.Open(_reports!, probe, ModuleAudit.Open());
                 WriteObject(Row is null ? probed : probed.Requirement);
@@ -164,6 +181,11 @@ public sealed class GetXmipReportCommand : XmipCommand
         {
             Refuse(new ErrorRecord(
                 refused, "XmipReportRefused", ErrorCategory.InvalidArgument, Name));
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            Refuse(new ErrorRecord(
+                unread, "XmipPublicationUnread", ErrorCategory.ReadError, Publication));
         }
     }
 

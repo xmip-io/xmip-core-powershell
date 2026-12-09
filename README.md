@@ -290,6 +290,7 @@ Report (ADR-0072, amendment 2026-11-10).
 ```powershell
 Get-XmipReport -Name <name>
 Get-XmipReport -Name <name> -Configuration <path> -Node <node> -Parameter <choice> -Row <name>
+Get-XmipReport -Name Firewall -Configuration <path> -Node <node> -Publication <path>
 ```
 
 The first emits a `ReportEntry` for every Report, Xmip's own and every one a
@@ -306,8 +307,15 @@ a row is called, its `Columns`, and `Rows`, a `ReportRow` per requirement or
 per crossing, its `Cells` in the columns' order and what the runtime `Says`
 of it — or with `-Row` that `ReportRequirement` in full, with what is behind
 it and the actions that close it. The Firewall Report takes no `-Parameter`
-and opens no `-Row`: `Get-XmipReport -Name Firewall -Configuration <path>
--Node <node>` emits a row per crossing the node makes, each already in full.
+and opens no `-Row`: the third emits a row per crossing every node of the
+cluster's file makes, each already in full — open, closed or not declared
+by the firewall the file names beside it, and how often Xmip attempted it,
+how often it was refused and when last, counted from the publication
+`-Publication` names, a node's own or its cluster's gathered one, read and
+handed to the runtime as its text; refused attempts first, then attempts no
+opening names, then openings never used. Without a publication nothing is
+counted; every other Report ignores one; a file that cannot be read is
+refused, `XmipPublicationUnread`.
 Tab offers the names, the choices and the rows from the
 runtime's answer. A quick or not yet available Report given
 `-Configuration` is refused before the file is read, and a name, a choice

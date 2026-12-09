@@ -2069,6 +2069,19 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
         "$($opened.Rows[0])" | Should -BeLike "$($opened.Columns[0].Heading): *"
         { Get-XmipReport @crossings -Row 'the first' -ErrorAction Stop } |
             Should -Throw -ExpectedMessage 'REFUSED:*'
+
+        # Given a publication by its path, it counts from it: the same
+        # columns, every row in the tally; a file that cannot be read is
+        # refused as one.
+        [string] $published = Join-Path -Path $TestDrive -ChildPath 'published.xmip'
+        Set-Content -LiteralPath $published -Value "node = `"$($script:Cluster.Scope)`""
+        $counted = Get-XmipReport @crossings -Publication $published
+        @($counted.Columns.Key) | Should -Be @($opened.Columns.Key)
+        ($counted.Tally | Measure-Object -Property Count -Sum).Sum |
+            Should -Be $counted.Rows.Count
+        [string] $none = Join-Path -Path $TestDrive -ChildPath 'none.xmip'
+        { Get-XmipReport @crossings -Publication $none -ErrorAction Stop } |
+            Should -Throw -ErrorId 'XmipPublicationUnread,Xmip.PowerShell.GetXmipReportCommand'
     }
 
     It 'refuses to probe a quick entry for what it is, before the file is read' {
