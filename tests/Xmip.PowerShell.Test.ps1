@@ -1324,8 +1324,10 @@ Describe 'Get-XmipEventSubscription lists the Event subscriptions, which Invoke-
                     -Confirm:$false -ErrorAction Stop
         } | Should -Throw -PassThru
 
-        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionRefused*'
-        $declined.Exception.Message | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
+        # Refused once, up front, in the snapshot's words: nothing is sent.
+        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
+        $declined.Exception.Message |
+            Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
         $declined.TargetObject.Target | Should -Be '2'
     }
 }
@@ -1410,17 +1412,19 @@ Describe 'Get-XmipSubscription lists the Subscriptions, which Invoke-XmipAction 
                     -Confirm:$false -ErrorAction Stop
         } | Should -Throw -PassThru
 
-        # Found and asked, by its Node and Name: the snapshot declined it.
-        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionRefused*'
-        $declined.Exception.Message | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
+        # Found, by its Node and Name, and refused once, up front, in the
+        # snapshot's words: nothing is sent.
+        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
+        $declined.Exception.Message |
+            Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
         $declined.TargetObject.Target | Should -Be 'flat'
     }
 
     It 'greys a Pause of a paused Subscription, said why, and asks nothing' {
         $greyed = {
             Get-XmipSubscription -Snapshot $script:Published -Name 'edi' |
-                Invoke-XmipAction -Snapshot $script:Published -Action 'Pause' `
-                    -Confirm:$false -ErrorAction Stop
+                Invoke-XmipAction -Snapshot $script:Published -Action 'Pause' -WhatIf `
+                    -ErrorAction Stop -WarningAction SilentlyContinue
         } | Should -Throw -PassThru
 
         $greyed.FullyQualifiedErrorId | Should -BeLike 'XmipActionGreyed*'
@@ -1510,9 +1514,11 @@ Describe 'Get-XmipDeadMessage lists and opens the Dead Message Queues' {
                     -Confirm:$false -ErrorAction Stop
         } | Should -Throw -PassThru
 
-        # Found and asked: the snapshot declined it in its words.
-        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionRefused*'
-        $declined.Exception.Message | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
+        # Found, and refused once, up front, in the snapshot's words: nothing
+        # is sent.
+        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
+        $declined.Exception.Message |
+            Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
         $declined.TargetObject.Node | Should -Be $script:At[1]
         $declined.TargetObject.Target | Should -Be 'm-3'
     }
@@ -1639,8 +1645,9 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
                 Invoke-XmipAction -Snapshot $script:Published -Action 'Dismiss' `
                     -Confirm:$false -ErrorAction Stop
         } | Should -Throw -PassThru
-        $piped.FullyQualifiedErrorId | Should -BeLike 'XmipActionRefused*'
-        $piped.Exception.Message | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
+        $piped.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
+        $piped.Exception.Message |
+            Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
         $piped.TargetObject.Node | Should -Be $script:At[0]
         $piped.TargetObject.Target | Should -Be 'j-1'
     }
@@ -1740,10 +1747,11 @@ Describe 'Get-XmipScope lists the Messages that failed, which Invoke-XmipAction 
                         -Confirm:$false -ErrorAction Stop
             } | Should -Throw -PassThru
 
-            $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionRefused*'
-            $declined.Exception.Message | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
-            $declined.TargetObject.Target | Should -Be 'j-1'
-            $declined.TargetObject.Action | Should -Be $action
+            # Refused once, up front, in the snapshot's words: nothing is sent.
+            $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
+            $declined.Exception.Message |
+                Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
+            $declined.TargetObject.Target | Should -Be @('j-1', 'j-2')
         }
     }
 }
@@ -1803,7 +1811,11 @@ Describe 'Invoke-XmipAction takes the action of the type of what is piped in' {
             Should -Be @([Xmip.Surface.SnapshotOperator]::NotActed)
     }
 
-    It 'acts on each type apart, one object out per object, in the order piped in' {
+    It 'over a snapshot refuses once, up front, in its words, asks nothing and sends nothing' {
+        # -Confirm:$false as well (ADR-0052, amendment 2026-12-09): one
+        # refusal for every object piped in, each type still said apart where
+        # the action is none of its own, and no object out for what would
+        # have been asked.
         [object[]] $found = @(
             Get-XmipSubscription -Snapshot $script:Published
             Get-XmipDeadMessage -Snapshot $script:Published)
@@ -1812,24 +1824,26 @@ Describe 'Invoke-XmipAction takes the action of the type of what is piped in' {
                 Invoke-XmipAction -Snapshot $script:Published -Action 'Pause' -Confirm:$false `
                     -ErrorAction SilentlyContinue -ErrorVariable 'refused')
 
-        $acted.Count | Should -Be 2
-        $acted[0] | Should -BeOfType ([Xmip.Surface.ObjectActed])
-        $acted.Target | Should -Be @('flat', 'm-1')
-        $acted.Node | Should -Be @($script:At[1], $script:At[0])
-        $acted.Outcome | Should -Be @('Refused', 'Refused')
-        $acted[0].Said | Should -Be ([Xmip.Surface.SnapshotOperator]::NotActed)
-        $acted[1].Said | Should -BeLike "REFUSED: 'Pause' is no action of *"
         @($refused | ForEach-Object { $_.FullyQualifiedErrorId -replace ',.*$' }) |
-            Should -Be @('XmipActionRefused', 'XmipActionUndeclared')
+            Should -Be @('XmipActionDeclined', 'XmipActionUndeclared')
+        "$($refused[0].Exception.Message)" |
+            Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
+        $refused[0].TargetObject.Target | Should -Be @('flat', 'm-1')
+        $acted.Count | Should -Be 1
+        $acted[0] | Should -BeOfType ([Xmip.Surface.ObjectActed])
+        $acted[0].Target | Should -Be 'm-1'
+        $acted[0].Outcome | Should -Be 'Refused'
+        $acted[0].Said | Should -BeLike "REFUSED: 'Pause' is no action of *"
     }
 
     It 'refuses Retry, which no type declares: a failed Message is resumed' {
         $journey = [Xmip.Operate.FailedMessageRecord]::new(
             $script:At[0], 'invoices', 'j-1', 0, 'the far end refused it')
 
+        # Under -WhatIf, so the snapshot's own refusal does not come first.
         $refusal = {
-            $journey | Invoke-XmipAction -Snapshot $script:Published -Action 'Retry' `
-                -Confirm:$false -ErrorAction Stop
+            $journey | Invoke-XmipAction -Snapshot $script:Published -Action 'Retry' -WhatIf `
+                -ErrorAction Stop -WarningAction SilentlyContinue
         } | Should -Throw -PassThru
 
         $refusal.FullyQualifiedErrorId | Should -BeLike 'XmipActionUndeclared*'

@@ -30,9 +30,10 @@ namespace Xmip.PowerShell;
 /// where it is not, nothing done, and acts, audited there with who acted.
 /// One <see cref="ObjectActed"/> per object comes out, in the order piped
 /// in; one refused or greyed is also written as a non-terminating
-/// error. A surface that declines every act, a snapshot, says so first as a
-/// warning in its own words, -WhatIf included, and then declines each
-/// object.</para>
+/// error. A surface that declines every act, a snapshot, is refused once, up
+/// front, in its own words — under -WhatIf a warning — and nothing is asked
+/// or sent: no confirmation, and no object out for what it would have
+/// asked.</para>
 /// </remarks>
 [Cmdlet(
     VerbsLifecycle.Invoke, "XmipAction",
@@ -99,20 +100,35 @@ public sealed class InvokeXmipActionCommand : XmipSurfaceCommand
         try
         {
             ObjectActed?[] answered = new ObjectActed?[_objects.Count];
+            string declines = Surface.Declines;
 
-            // A surface that declines every act says so first, in its own
-            // words, before -WhatIf or -Confirm offers an act it would only
-            // decline: read from what it says it takes, never its kind
-            // (IOperatorSurface.Declines; ADR-0052, amendment 2026-12-09).
-            if (_objects.Count > 0 && Surface.Declines is { Length: > 0 } declines)
+            // A surface that declines every act is refused once, up front, in
+            // its own words, and nothing is asked or sent — under -WhatIf
+            // said as a warning: read from what it says it takes, never its
+            // kind (IOperatorSurface.Declines; ADR-0052, amendment
+            // 2026-12-09).
+            if (_objects.Count > 0 && declines.Length > 0)
             {
-                WriteWarning(declines);
+                if (WhatIfAsked)
+                {
+                    WriteWarning(declines);
+                }
+                else
+                {
+                    // Its target, every object piped in: none is asked.
+                    IActionable[] piped = [.. _objects];
+                    Refuse(new ErrorRecord(
+                        new InvalidOperationException($"REFUSED: {declines}"),
+                        "XmipActionDeclined",
+                        ErrorCategory.InvalidOperation,
+                        piped));
+                }
             }
 
             foreach (IGrouping<ushort, int> group in Enumerable.Range(0, _objects.Count)
                 .GroupBy(at => _objects[at].TypeNumber))
             {
-                Each(group.Key, [.. group], answered);
+                Each(group.Key, [.. group], answered, declines.Length > 0);
             }
 
             foreach (ObjectActed? one in answered)
@@ -129,10 +145,18 @@ public sealed class InvokeXmipActionCommand : XmipSurfaceCommand
         }
     }
 
+    // Whether -WhatIf was asked, bound or as the session's preference.
+    private bool WhatIfAsked =>
+        MyInvocation.BoundParameters.TryGetValue("WhatIf", out object? bound)
+            ? LanguagePrimitives.IsTrue(bound)
+            : LanguagePrimitives.IsTrue(SessionState.PSVariable.GetValue("WhatIfPreference"));
+
     // One type's objects, by their places: refused whole for an action the
     // type does not declare; otherwise previewed, confirmed, and those the
-    // action applies to asked in one call.
-    private void Each(ushort number, IReadOnlyList<int> places, ObjectActed?[] answered)
+    // action applies to asked in one call — none where the surface declines
+    // every act, which was refused once already.
+    private void Each(
+        ushort number, IReadOnlyList<int> places, ObjectActed?[] answered, bool declined)
     {
         RuntimeActions actions = RuntimeLibrary.Rules.Actions;
         ObjectType? type = actions.Of(number);
@@ -180,7 +204,8 @@ public sealed class InvokeXmipActionCommand : XmipSurfaceCommand
 
         string caption = $"{action.Name} {typeName}";
 
-        if (applying.Count == 0 || !ShouldProcess(preview.Asks, preview.Asks, caption))
+        if (applying.Count == 0 || declined
+            || !ShouldProcess(preview.Asks, preview.Asks, caption))
         {
             return;
         }
