@@ -315,9 +315,13 @@ how often it was refused and when last, counted from the publication
 handed to the runtime as its text; refused attempts first, then attempts no
 opening names, then openings never used. Without a publication nothing is
 counted; every other Report ignores one; a file that cannot be read is
-refused, `XmipPublicationUnread`.
-Tab offers the names, the choices and the rows from the
-runtime's answer. A quick or not yet available Report given
+refused, `XmipPublicationUnread`. Tab offers the names, the choices and the
+rows from the runtime's answer, quoting one that holds a space. The
+Regulation Report's choices are Xmip's own regulations — `GDPR`, `PDL`,
+`CLOUD Act`, `e-Evidence`, `Data Act` and `AI Act` (ADR-0072, amendment
+2026-12-08) — and any a module adds; what is behind a requirement is a
+Location, a Stream, a setting or a record of Xmip's own, such as
+`ADR-0045`. A quick or not yet available Report given
 `-Configuration` is refused before the file is read, and a name, a choice
 or a row that is none is refused in the runtime's words. Each probe is
 audited by the runtime as `quest.probe` under program `Xmip.PowerShell`. The
@@ -529,7 +533,7 @@ dotnet build module/core/operation/powershell/src/Xmip.PowerShell
 Import-Module -Name posh-git
 Import-Module -Name ./Xmip/Xmip.psd1
 Import-Module -Name ./module/core/operation/powershell/src/Xmip.PowerShell/bin/Debug/net11.0/Xmip.PowerShell.psd1
-Start-XmipTest -Suite Core.System -Test RoundTrip `
+Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test RoundTrip `
     -Nodes RX1, WP1, TX1 `
     -NodeRole @{ RX1 = 'receiving'; WP1 = 'work-processing'; TX1 = 'sending' }
 ```

@@ -88,9 +88,10 @@ public sealed class GetXmipReportCommand : XmipCommand
 
     /// <summary>
     /// <para type="description">What the Report is opened for, one of the
-    /// choices its entry names: the regulation, GDPR. Tab offers them. A
-    /// Report that takes none, the Firewall Report, is opened without
-    /// it.</para>
+    /// choices its entry names: the regulation, one of GDPR, PDL, CLOUD Act,
+    /// e-Evidence, Data Act and AI Act, or one a module adds. Tab offers
+    /// them, quoting a name that holds a space. A Report that takes none,
+    /// the Firewall Report, is opened without it.</para>
     /// </summary>
     [Parameter(ParameterSetName = OpenSet)]
     [ArgumentCompleter(typeof(ReportWords))]
