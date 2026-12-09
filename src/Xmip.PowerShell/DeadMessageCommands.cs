@@ -18,11 +18,32 @@ namespace Xmip.PowerShell;
 /// selects and in what order is <see cref="DeadMessageQuery"/>'s, the one
 /// every surface asks, and how a Replay reaches the node whose queue keeps
 /// the Message is the surface's. Listing, objects out:
-/// <see cref="DeadMessageRecord"/>, opened with <c>Format-List</c>.
+/// <see cref="DeadMessageRecord"/>, a table; one named by <c>-Message</c>
+/// is opened, shown as a list of everything it holds.
 /// Replaying, with -WhatIf and -Confirm: <see cref="DeadMessageOperation"/>,
 /// and an entry listed by an earlier call pipes into a Replay by its Node and
 /// Message.
 /// </remarks>
+/// <example>
+/// <code>Get-XmipDeadMessage -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Every Message the node's Dead Message Queue keeps, oldest first,
+/// asked of the node on this machine at that local endpoint.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipDeadMessage -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
+///     -Message 0199c3d2-5e7a-7b10-8f3e-2a6b9c4d1e05 `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>That Message opened: its gate verdicts, its promoted properties and
+/// why each Subscription declined it.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipDeadMessage -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
+///     -Message 0199c3d2-5e7a-7b10-8f3e-2a6b9c4d1e05 -Replay `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Once a Subscription is added or fixed, routes the Message again
+/// against the node's Subscriptions of now.</para>
+/// </example>
 [Cmdlet(
     VerbsCommon.Get, "XmipDeadMessage",
     DefaultParameterSetName = ListSet,
@@ -133,7 +154,17 @@ public sealed class GetXmipDeadMessageCommand : XmipSurfaceCommand
         {
             foreach (DeadMessageRecord entry in chosen)
             {
-                WriteObject(entry);
+                // One Message named is opened: its gate verdicts, promoted
+                // properties and every Subscription's decline, as xmip
+                // dead-messages --message shows it.
+                if (Message is { Length: > 0 })
+                {
+                    WriteOpened(entry);
+                }
+                else
+                {
+                    WriteObject(entry);
+                }
             }
 
             return;

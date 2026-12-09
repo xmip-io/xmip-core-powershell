@@ -18,13 +18,18 @@ namespace Xmip.PowerShell;
 // pipes, filters and compares, and a rendered string can do none of that.
 
 /// <summary>
-/// <para type="synopsis">The module boundary this build speaks.</para>
+/// <para type="synopsis">The two boundaries this build speaks.</para>
 /// </summary>
 /// <remarks>
 /// Both boundaries, versioned apart (ADR-0027 clause 2): the module boundary
 /// a Module plugs into and the operator boundary a surface drives from — the
 /// same <see cref="AbiBoundaries"/> <c>xmip abi</c> prints.
 /// </remarks>
+/// <example>
+/// <code>Get-XmipAbi</code>
+/// <para>The module boundary and the operator boundary this build speaks,
+/// each with its version.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "XmipAbi")]
 [OutputType(typeof(AbiBoundaries))]
 public sealed class GetXmipAbiCommand : XmipCommand
@@ -45,6 +50,10 @@ public sealed class GetXmipAbiCommand : XmipCommand
 /// part — a caller error will fail again unchanged, and only some codes are
 /// worth a retry.
 /// </remarks>
+/// <example>
+/// <code>ConvertFrom-XmipStatus -Code 3</code>
+/// <para>What status code 3 means, and whether a retry can help.</para>
+/// </example>
 [Cmdlet(VerbsData.ConvertFrom, "XmipStatus")]
 [OutputType(typeof(StatusMeaning))]
 public sealed class ConvertFromXmipStatusCommand : XmipCommand
@@ -82,6 +91,12 @@ public sealed class ConvertFromXmipStatusCommand : XmipCommand
 /// whether it loaded at all (<see cref="ModuleProbed.Unloadable"/>); the
 /// object written is the probe's own answer.
 /// </remarks>
+/// <example>
+/// <code>Get-XmipModuleDescriptor -Library ./module/libxmip_example.so</code>
+/// <para>Loads the module's library as a node would, and says what it is and
+/// whether it conforms; what the module logged goes to the verbose
+/// stream.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "XmipModuleDescriptor")]
 [OutputType(typeof(ModuleProbed))]
 public sealed class GetXmipModuleDescriptorCommand : XmipCommand

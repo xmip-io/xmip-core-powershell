@@ -29,6 +29,18 @@ namespace Xmip.PowerShell;
 /// subscription listed by an earlier call pipes into an act by its Node and
 /// Id.
 /// </remarks>
+/// <example>
+/// <code>Get-XmipEventSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Every Event subscription the node holds.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipEventSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; -Id 2 `
+///     -Pause -Who alice `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Pauses Event subscription 2 on the node: it keeps queuing and hands
+/// nothing over until it is resumed.</para>
+/// </example>
 [Cmdlet(
     VerbsCommon.Get, "XmipEventSubscription",
     DefaultParameterSetName = ListSet,

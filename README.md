@@ -84,6 +84,12 @@ acted on, is the table *What each source answers* in
   each record's `Source` says who gathered it and how many of its nodes it
   reached, in the runtime's words. Which kind of node it is, its answer
   decides, never its name.
+- **One reading an answer**: a cmdlet asks the node once, as `xmip` does,
+  and answers every record it writes from that reading
+  (`ListenerOperator.Hold`); `-Follow` reads again each time the node tells
+  of a change. Until 2026-12-09 a cmdlet fetched the node's publication
+  again for each record, and `Get-XmipHealth -Local` took seconds for a
+  cluster `xmip health` answers in a third of one.
 
 `-Library` names the runtime library a cmdlet calls the runtime through,
 else `XMIP_RUNTIME_LIBRARY`, else the library beside the module; it chooses
@@ -521,7 +527,11 @@ so an Observer may run it (ADR-0009, amendment 2026-09-06).
 
 `Xmip.PowerShell.Format.ps1xml` ships beside the module and is named in the
 manifest: a view for every type a cmdlet emits, a list view where one record
-is opened (`DeadMessageRecord`, `ReportProbed`, `ReportRequirement`). A
+is opened (`DeadMessageRecord`, `WorkProcessInstanceRecord`, `ReportProbed`,
+`ReportRequirement`). A Message named by `Get-XmipDeadMessage -Message` or an
+Instance by `Get-XmipInstance -Instance` is written under its type's name
+with `#Opened` after it, so its list is what the console shows, as `xmip`
+opens one, while a listing of the same type is a table. A
 mood, an age and a figure are the words `English` in `Xmip.Surface` says,
 the words `xmip` and the web views say; an outcome is OK or REFUSED;
 `Format-List` still shows everything. A `ScopeItem`'s row wraps, so a node's

@@ -28,6 +28,22 @@ namespace Xmip.PowerShell;
 /// -WhatIf and -Confirm. The rules are the runtime's, through
 /// <see cref="AuthorityCertificate"/>, the one <c>xmip certificate</c> uses.
 /// </remarks>
+/// <example>
+/// <code>Get-XmipCertificate -Authority ca</code>
+/// <para>The authority kept in the folder ca, and every certificate it
+/// signed, newest first, each current, renewal due, expired or
+/// revoked.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipCertificate -Path tls/node.pem</code>
+/// <para>A node's certificate and whether its renewal is due.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipCertificate -Authority ca -Serial 5B8E9CC6D36BF3DB -Revoke `
+///     -Reason keyCompromise</code>
+/// <para>Revokes that certificate, listed at once in the authority's
+/// revocation list.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "XmipCertificate", SupportsShouldProcess = true,
     DefaultParameterSetName = Reading)]
 [OutputType(typeof(AuthorityState), ParameterSetName = [Reading])]
