@@ -324,7 +324,12 @@ runtime's answer, quoting one that holds a space. The Regulation Report's
 choices are Xmip's own regulations — `GDPR`, `PDL`, `CLOUD Act`,
 `e-Evidence`, `Data Act` and `AI Act` (ADR-0072, amendment 2026-12-08) — and
 any a module adds; what is behind a requirement is a Location, a Stream, a
-setting or a record of Xmip's own, such as `ADR-0045`. A quick or not yet
+setting or a record of Xmip's own, such as `ADR-0045`. The Security,
+Resilience and Dependency Reports read a `cluster.xmip` whole, still opened
+with `-Node`: a row per node with its identity contexts and ADR-0022's
+clauses 3 and 4, a row per part of the cluster with its single points of
+failure, and a row per Xmip Application with what it connects and every gap
+in it; a node's own configuration they refuse. A quick or not yet
 available Report given
 `-Configuration` is refused before the file is read, and a name, a choice
 or a row that is none is refused in the runtime's words. Each opening is

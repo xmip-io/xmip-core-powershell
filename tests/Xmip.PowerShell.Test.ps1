@@ -2076,6 +2076,28 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
         (Get-XmipReport -Name $script:Quest.Name).TookMilliseconds | Should -Not -BeNullOrEmpty
     }
 
+    It 'opens every Report the runtime opens on the cluster''s file, each row by its own word' {
+        # A Report reading the cluster's file whole is opened as one reading
+        # a node's slice is (ADR-0072, amendment 2026-12-09).
+        [object[]] $opens = @($script:Reports | Where-Object -Property Opens)
+        $opens.Count | Should -BeGreaterThan 1
+        foreach ($entry in $opens) {
+            [hashtable] $opening = @{
+                Name          = $entry.Name
+                Configuration = $script:Cluster.Path
+                Node          = $script:Storing
+            }
+            if ($entry.Parameter) {
+                $opening.Parameter = $entry.Parameter.Choices[0]
+            }
+            $opened = Get-XmipReport @opening
+            $opened.Row | Should -Be $entry.Row -Because $entry.Name
+            $opened.Rows.Count | Should -BeGreaterThan 0 -Because $entry.Name
+            (Get-XmipReport @opening -Row $opened.Rows[0].Name).Name |
+                Should -Be $opened.Rows[0].Name -Because $entry.Name
+        }
+    }
+
     It 'refuses to probe a quick entry for what it is, before the file is read' {
         # A cluster's file and no -Node: the Report is refused, not the file.
         [string] $reader = [Xmip.Abi.Operate.OperateAbi]::AuditReadEntrypoint

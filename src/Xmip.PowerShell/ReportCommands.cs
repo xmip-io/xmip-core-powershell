@@ -22,7 +22,8 @@ namespace Xmip.PowerShell;
 /// took. One built later is listed and says not yet available. One noun for
 /// every Report, the act a parameter on it: -Configuration opens a Report
 /// the runtime opens (its entry's Opens), reading a node's configuration —
-/// or a cluster's cluster.xmip, sliced for -Node — or probing it, and
+/// or a cluster's cluster.xmip, sliced for -Node, which the Security,
+/// Resilience and Dependency Reports read whole — or probing it, and
 /// changing nothing. The list, the words, the one entry -Name names, what an
 /// opening finds and every refusal are the runtime's
 /// (<see cref="ReportCatalog"/>, the one <c>xmip report</c> and the GUI's
