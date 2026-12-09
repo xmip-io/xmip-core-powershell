@@ -1542,6 +1542,7 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
             'values = [["Ordered", "3"], ["Delivered", "1"]]'
             'turns = 2'
             'updated_unix_nanos = 5000000000'
+            'started_unix_nanos = 1000000000'
             '[[work_process_instances.instances.history]]'
             'at_unix_nanos = 1000000000'
             'what = "started"'
@@ -1555,6 +1556,8 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
             'failed_by = "j-1"'
             'turns = 4'
             'updated_unix_nanos = 4000000000'
+            'started_unix_nanos = 3000000000'
+            'stopped_unix_nanos = 4000000000'
             '[[work_process_instances.failed]]'
             'journey = "j-1"'
             'sequence = 7'
@@ -1571,14 +1574,40 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
 
         $listed.Count | Should -Be 2
         $listed[0] | Should -BeOfType ([Xmip.Operate.WorkProcessInstanceRecord])
-        $listed.Instance | Should -Be @('i-1', 'i-2')
-        $listed[0].Values[1].Value | Should -Be '1'
+        $listed.Instance | Should -Be @('i-2', 'i-1') -Because 'newest started first'
+        # Headed by its kind, its Work Process and its identifier, what each
+        # part is beside it (ADR-0066, amendment 2026-12-08).
+        $listed[1].Heading | Should -BeExactly 'Work Process Order in parts · i-1'
+        $listed[1].HeadingTitle | Should -BeLike 'Work Process: *'
+        ($listed | Format-Table | Out-String) | Should -BeLike '*Work Process Order in parts · i-2*'
+        $listed[1].Values[1].Value | Should -Be '1'
         @(Get-XmipInstance -Snapshot $script:Published -WorkProcess 'Returns').Count |
             Should -Be 0
         @(Get-XmipInstance -Snapshot $script:Published -Location $script:At[1]).Count |
             Should -Be 0
         @((Get-FormatData -TypeName 'Xmip.Operate.WorkProcessInstanceRecord').
                 FormatViewDefinition).Count | Should -Be 2
+    }
+
+    It 'lists newest started first, or as -Sort and -Order ask, the identifier last' {
+        # ADR-0066, amendment 2026-12-08; the owner: "The instances, sorted by
+        # id does not help".
+        @(Get-XmipInstance -Snapshot $script:Published -Sort 'started' -Order 'ascending').
+            Instance | Should -Be @('i-1', 'i-2')
+        @(Get-XmipInstance -Snapshot $script:Published -Sort 'state').Instance |
+            Should -Be @('i-2', 'i-1') -Because 'failed before waiting'
+        @(Get-XmipInstance -Snapshot $script:Published -Sort 'name').Instance |
+            Should -Be @('i-1', 'i-2') -Because 'one Work Process: the identifier breaks the tie'
+        $failed = Get-XmipInstance -Snapshot $script:Published -Instance 'i-2'
+        $failed.DurationSaid | Should -BeExactly '1s'
+        ($failed | Format-Table | Out-String -Width 200) |
+            Should -BeLike '*1970-01-01 00:00:03*1s*'
+
+        $refusal = {
+            Get-XmipInstance -Snapshot $script:Published -Sort 'turns' -ErrorAction Stop
+        } | Should -Throw -PassThru
+        $refusal.FullyQualifiedErrorId | Should -BeLike 'XmipInstanceQueryRefused*'
+        $refusal.Exception.Message | Should -BeLike "*'turns' is no column*"
     }
 
     It 'opens one Instance with its values and its history of Messages' {
@@ -2124,11 +2153,42 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
         [Xmip.PowerShell.ReportWords] $words = [Xmip.PowerShell.ReportWords]::new()
         $words.CompleteArgument('Get-XmipReport', 'Name', '', $null, @{}).ListItemText |
             Should -Be $script:Reports.Name
-        $words.CompleteArgument(
-            'Get-XmipReport', 'Parameter', '', $null, @{ Name = $script:Quest.Name }).CompletionText |
-            Should -Be $script:Quest.Parameter.Choices
+        [object[]] $offered = @($words.CompleteArgument(
+                'Get-XmipReport', 'Parameter', '', $null, @{ Name = $script:Quest.Name }))
+        $offered.ListItemText | Should -Be $script:Quest.Parameter.Choices
+        # A choice holding a space is offered quoted, so Tab gives a line
+        # that reads.
+        foreach ($choice in $offered) {
+            [string] $quoted = if ($choice.ListItemText -match ' ') {
+                "'$($choice.ListItemText)'"
+            }
+            else {
+                $choice.ListItemText
+            }
+            $choice.CompletionText | Should -Be $quoted
+        }
         (Get-Command -Name Get-XmipReport).Parameters['Name'].Attributes |
             Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] } |
             Should -BeNullOrEmpty
+    }
+
+    It 'probes for every choice its entry names, by that name, and says a record behind it' {
+        # Every regulation the runtime lists is named where the module says
+        # what the cmdlet takes, so the help says what Tab offers.
+        [string] $help = [System.IO.File]::ReadAllText(
+            (Join-Path -Path $PSScriptRoot -ChildPath '../README.md')) -replace '\s+', ' '
+        [object[]] $records = @(foreach ($choice in $script:Quest.Parameter.Choices) {
+                $help.Contains("``$choice``") | Should -BeTrue -Because "the help names $choice"
+                [hashtable] $probing = $script:Probing.Clone()
+                $probing.Parameter = $choice
+                $opened = Get-XmipReport @probing
+                $opened.Parameter | Should -Be $choice
+                foreach ($row in $opened.Rows) {
+                    (Get-XmipReport @probing -Row $row.Name).Behind |
+                        Where-Object -Property Kind -EQ 'record'
+                }
+            })
+        $records.Count | Should -BeGreaterThan 0
+        $records | ForEach-Object { [string] $_ | Should -BeLike 'record: *' }
     }
 }

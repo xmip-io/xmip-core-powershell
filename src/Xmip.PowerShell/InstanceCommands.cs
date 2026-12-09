@@ -11,9 +11,16 @@ namespace Xmip.PowerShell;
 /// </summary>
 /// <remarks>
 /// One cmdlet for the noun (runtime-model.md section 22; ADR-0066, amendment
-/// 2026-11-25), as <c>xmip instances</c> takes it: each Instance running,
-/// waiting for a Message of its key until its deadline, failed with its code
-/// and why, dismissed or completed, with its own values and turns. An
+/// 2026-11-25), as <c>xmip instances</c> takes it: each Instance headed by
+/// its kind, its Work Process's name, then its identifier, its
+/// <c>Heading</c>, with what each part is beside it, its
+/// <c>HeadingTitle</c> (ADR-0066, amendment 2026-12-08); running, waiting
+/// for a Message of its key until its deadline, failed with its code and
+/// why, dismissed or completed, with when it started, how long it ran, its
+/// own values and turns. Every Instance chosen is written newest started
+/// first, across Work Processes and nodes, or as <c>-Sort</c> and
+/// <c>-Order</c> ask, the identifier breaking a tie (ADR-0066, amendment
+/// 2026-12-08; the owner: "The instances, sorted by id does not help"). An
 /// Instance takes no action of its own: a Message that failed at a Work
 /// Process is a Journey, resumed or dismissed as every failed Message is,
 /// with <c>-FailedMessage</c> piped into <c>Invoke-XmipAction -Action
@@ -56,6 +63,24 @@ public sealed class GetXmipInstanceCommand : XmipSurfaceCommand
     public string? Instance { get; set; }
 
     /// <summary>
+    /// <para type="description">The column to sort by: started, name — its
+    /// kind and Work Process — state or duration. Omitted, started: the newest
+    /// first.</para>
+    /// </summary>
+    [Parameter(ParameterSetName = ListSet)]
+    [ArgumentCompleter(typeof(InstanceColumns))]
+    public string? Sort { get; set; }
+
+    /// <summary>
+    /// <para type="description">ascending or descending. Omitted, the column's
+    /// own: greatest first for started and duration, from the start of the
+    /// alphabet for name and state.</para>
+    /// </summary>
+    [Parameter(ParameterSetName = ListSet)]
+    [ValidateSet("ascending", "descending")]
+    public string? Order { get; set; }
+
+    /// <summary>
     /// <para type="description">The Messages that failed in each Work
     /// Process's queue, oldest first, each with why: the Journey Get-XmipScope
     /// -Journey retries or dismisses on the node. How many wait in each queue
@@ -72,14 +97,34 @@ public sealed class GetXmipInstanceCommand : XmipSurfaceCommand
             Location = Location,
             WorkProcess = WorkProcess,
             Instance = Instance,
+            Sort = Sort,
+            Order = Order,
         };
     }
 
     /// <inheritdoc />
     protected override void Process()
     {
-        IReadOnlyList<WorkProcessInstances> chosen =
-            Query().Apply(Surface.WorkProcessInstances());
+        WorkProcessInstanceList listed = Surface.WorkProcessInstances();
+        WorkProcessInstanceQuery query = Query();
+        IReadOnlyList<WorkProcessInstances> chosen;
+        IReadOnlyList<(WorkProcessInstances Process, WorkProcessInstanceRecord Instance)> ordered;
+
+        try
+        {
+            chosen = query.Apply(listed);
+            ordered = query.Ordered(listed);
+        }
+        catch (ArgumentException refused)
+        {
+            Stop(new ErrorRecord(
+                new ArgumentException(English.Refusal(refused)),
+                "XmipInstanceQueryRefused",
+                ErrorCategory.InvalidArgument,
+                query));
+
+            return;
+        }
 
         foreach (WorkProcessInstances process in chosen)
         {
@@ -94,11 +139,12 @@ public sealed class GetXmipInstanceCommand : XmipSurfaceCommand
                 {
                     WriteObject(failed);
                 }
-
-                continue;
             }
+        }
 
-            foreach (WorkProcessInstanceRecord one in process.Instances)
+        if (!FailedMessage)
+        {
+            foreach ((_, WorkProcessInstanceRecord one) in ordered)
             {
                 WriteObject(one);
             }
@@ -112,5 +158,27 @@ public sealed class GetXmipInstanceCommand : XmipSurfaceCommand
                 ErrorCategory.ObjectNotFound,
                 Instance));
         }
+    }
+}
+
+/// <summary>What Tab offers for <c>-Sort</c>: the columns
+/// <see cref="WorkProcessInstanceQuery"/> orders by, so no word list is kept
+/// here.</summary>
+public sealed class InstanceColumns : IArgumentCompleter
+{
+    /// <inheritdoc />
+    public IEnumerable<CompletionResult> CompleteArgument(
+        string commandName,
+        string parameterName,
+        string wordToComplete,
+        System.Management.Automation.Language.CommandAst commandAst,
+        System.Collections.IDictionary fakeBoundParameters)
+    {
+        string typed = (wordToComplete ?? string.Empty).Trim('\'', '"');
+
+        return WorkProcessInstanceQuery.Columns
+            .Where(column => column.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
+            .Select(column => new CompletionResult(
+                column, column, CompletionResultType.ParameterValue, column));
     }
 }

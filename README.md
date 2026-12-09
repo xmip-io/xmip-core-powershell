@@ -274,17 +274,29 @@ input no action belongs to, `XmipActionNoObject`.
 
 ```powershell
 Get-XmipInstance -WorkProcess <name> -Location <scope> -Instance <id>
+Get-XmipInstance -Sort <name|state|started|duration> -Order <ascending|descending>
 Get-XmipInstance -FailedMessage
 ```
 
 `Get-XmipInstance` lists the Instances of each Work Process
 (runtime-model.md section 22; ADR-0066, amendment 2026-11-25), the newest
 twenty of each that a node publishes: each `WorkProcessInstanceRecord` with
-its node, Work Process and identifier, its state (running, waiting, failed,
-dismissed or completed), what it waits for and until when, each Correlation
-it holds a key in, why it failed and the Journey whose turn failed it, its
-own values, its turns and its history of Messages. An Instance asked for and
-not listed is refused in words. `-FailedMessage` emits each
+its node, Work Process and identifier, its `Heading` — its kind, its Work
+Process's name, then its identifier, `Work Process Order in parts · 0198…`,
+as every surface heads it — and its `HeadingTitle`, what each part is, which
+a GUI shows as the heading's tooltip (ADR-0066, amendment 2026-12-08), the
+table showing the heading and the opened list both; its state (running,
+waiting, failed, dismissed or completed), what it waits for and until when,
+each Correlation it holds a key in, why it failed and the Journey whose turn
+failed it, its own values, its turns and its history of Messages; when it
+started and stopped and how long it ran, `Started`, `Stopped`, `Duration`
+and `DurationSaid`, the table showing when it started and how long. They
+come newest started first; `-Sort` orders them by `name` (kind,
+Definition), `state`, `started` or `duration` instead, a time greatest first
+and a word ascending unless `-Order` says, the identifier only breaking a
+tie (ADR-0066, amendment 2026-12-08). A column not taken is refused,
+`XmipInstanceQueryRefused`, and an Instance asked for and not listed is
+refused in words. `-FailedMessage` emits each
 `FailedMessageRecord` that failed in a Work Process's queue. An Instance
 takes no act of its own: the Message that failed it is a Journey, resumed or
 dismissed by `Invoke-XmipAction`, for example
@@ -334,7 +346,12 @@ the `ReportProbed` — its `Tally`, a `ReportCount` per state, its `Row`, what
 a row is called, and `Rows`, a `ReportRow` per requirement — or with `-Row`
 that `ReportRequirement` in full, with what is behind it and the actions
 that close it. Tab offers the names, the choices and the rows from the
-runtime's answer. A quick or not yet available Report given
+runtime's answer, quoting one that holds a space. The Regulation Report's
+choices are Xmip's own regulations — `GDPR`, `PDL`, `CLOUD Act`,
+`e-Evidence`, `Data Act` and `AI Act` (ADR-0072, amendment 2026-12-08) — and
+any a module adds; what is behind a requirement is a Location, a Stream, a
+setting or a record of Xmip's own, such as `ADR-0045`. A quick or not yet
+available Report given
 `-Configuration` is refused before the file is read, and a name, a choice
 or a row that is none is refused in the runtime's words. Each probe is
 audited by the runtime as `quest.probe` under program `Xmip.PowerShell`. The
