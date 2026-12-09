@@ -958,7 +958,7 @@ scope = "$pool"
         (Get-XmipScope -Snapshot $cluster -Scope $at).Evidence |
             Should -Be '2/3 rounds passed, 1 failed'
         (Get-XmipScope -Snapshot $cluster `
-                -Scope "$($script:Cluster.Scope)/node/$script:Receiver").Figures.Streams |
+            -Scope "$($script:Cluster.Scope)/node/$script:Receiver").Figures.Streams |
             Should -Be 6 -Because 'a node has figures of its own'
     }
 
@@ -1350,12 +1350,12 @@ Describe 'Get-XmipEventSubscription lists the Event subscriptions, which Invoke-
             Get-XmipEventSubscription -Snapshot $script:Published -Location $script:At[1] |
                 Invoke-XmipAction -Snapshot $script:Published -Action 'Resume' -Who 'alice' `
                     -Confirm:$false -ErrorAction Stop
-        } | Should -Throw -PassThru
+            } | Should -Throw -PassThru
 
-        # Refused once, up front, in the snapshot's words: nothing is sent.
-        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
-        $declined.Exception.Message |
-            Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
+            # Refused once, up front, in the snapshot's words: nothing is sent.
+            $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
+            $declined.Exception.Message |
+                Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
         $declined.TargetObject.Target | Should -Be '2'
     }
 }
@@ -1411,7 +1411,7 @@ Describe 'Get-XmipSubscription lists the Subscriptions, which Invoke-XmipAction 
         [Xmip.Surface.SubscriptionQuery]::NodeName($listed[1]) |
             Should -Be $script:Cluster.Nodes[1]
         @(Get-XmipSubscription -Snapshot $script:Published -Location $script:At[0]).
-            Count | Should -Be 2
+        Count | Should -Be 2
         (Get-XmipSubscription -Snapshot $script:Published -Pattern '*/subscription/fl*').Name |
             Should -Be 'flat'
         (Get-XmipSubscription -Snapshot $script:Published -Sort 'picked-up' -Descending)[0].Name |
@@ -1438,13 +1438,13 @@ Describe 'Get-XmipSubscription lists the Subscriptions, which Invoke-XmipAction 
             Get-XmipSubscription -Snapshot $script:Published -Location $script:At[1] |
                 Invoke-XmipAction -Snapshot $script:Published -Action 'Pause' -Who 'alice' `
                     -Confirm:$false -ErrorAction Stop
-        } | Should -Throw -PassThru
+            } | Should -Throw -PassThru
 
-        # Found, by its Node and Name, and refused once, up front, in the
-        # snapshot's words: nothing is sent.
-        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
-        $declined.Exception.Message |
-            Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
+            # Found, by its Node and Name, and refused once, up front, in the
+            # snapshot's words: nothing is sent.
+            $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
+            $declined.Exception.Message |
+                Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
         $declined.TargetObject.Target | Should -Be 'flat'
     }
 
@@ -1453,66 +1453,66 @@ Describe 'Get-XmipSubscription lists the Subscriptions, which Invoke-XmipAction 
             Get-XmipSubscription -Snapshot $script:Published -Name 'edi' |
                 Invoke-XmipAction -Snapshot $script:Published -Action 'Pause' -WhatIf `
                     -ErrorAction Stop -WarningAction SilentlyContinue
-        } | Should -Throw -PassThru
+            } | Should -Throw -PassThru
 
-        $greyed.FullyQualifiedErrorId | Should -BeLike 'XmipActionGreyed*'
-        $greyed.Exception.Message | Should -Not -BeNullOrEmpty
-        $greyed.TargetObject.Target | Should -Be 'edi'
+            $greyed.FullyQualifiedErrorId | Should -BeLike 'XmipActionGreyed*'
+            $greyed.Exception.Message | Should -Not -BeNullOrEmpty
+            $greyed.TargetObject.Target | Should -Be 'edi'
+        }
     }
-}
 
-Describe 'Get-XmipDeadMessage lists and opens the Dead Message Queues' {
-    # ADR-0052, amendment 2026-10-01: an accepted Message no Subscription
-    # matched; one cmdlet for the noun, and its Replay the Message type's
-    # action, taken by Invoke-XmipAction (amendment 2026-12-09).
-    BeforeAll {
-        $script:Place = Join-Path -Path $TestDrive -ChildPath 'dead'
-        $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
-        New-Item -ItemType Directory -Path $script:Place | Out-Null
+    Describe 'Get-XmipDeadMessage lists and opens the Dead Message Queues' {
+        # ADR-0052, amendment 2026-10-01: an accepted Message no Subscription
+        # matched; one cmdlet for the noun, and its Replay the Message type's
+        # action, taken by Invoke-XmipAction (amendment 2026-12-09).
+        BeforeAll {
+            $script:Place = Join-Path -Path $TestDrive -ChildPath 'dead'
+            $script:Published = Join-Path $script:Place "$($script:Cluster.Name)-snapshot.xmip"
+            New-Item -ItemType Directory -Path $script:Place | Out-Null
 
-        function Get-Entry {
-            param ([string] $Node, [string] $Message, [int] $Sequence, [string[]] $Rest)
+            function Get-Entry {
+                param ([string] $Node, [string] $Message, [int] $Sequence, [string[]] $Rest)
 
-            '[[dead_messages]]'
-            "node = ""$Node"""
-            "message = ""$Message"""
-            "sequence = $Sequence"
-            'location = "orders"'
-            "received_unix_nanos = $($Sequence * 1000000000)"
-            $Rest
+                '[[dead_messages]]'
+                "node = ""$Node"""
+                "message = ""$Message"""
+                "sequence = $Sequence"
+                'location = "orders"'
+                "received_unix_nanos = $($Sequence * 1000000000)"
+                $Rest
+            }
+
+            Set-Content -LiteralPath $script:Published -Value @(
+                "node = `"$($script:Cluster.Scope)`""
+                # The first node's queue keeps two Messages, the second's one.
+                Get-Entry -Node $script:At[0] -Message 'm-1' -Sequence 1 -Rest @(
+                    'declines = [["structured", "no MessageType"]]')
+                Get-Entry -Node $script:At[0] -Message 'm-2' -Sequence 2 -Rest @(
+                    'validation = [["schema", "valid"]]'
+                    'promoted = [["MessageType", "Invoice"]]'
+                    'declines = [["structured", "MessageType is Invoice"], ["edi", "paused"]]')
+                Get-Entry -Node $script:At[1] -Message 'm-3' -Sequence 1 -Rest @()
+            )
         }
 
-        Set-Content -LiteralPath $script:Published -Value @(
-            "node = `"$($script:Cluster.Scope)`""
-            # The first node's queue keeps two Messages, the second's one.
-            Get-Entry -Node $script:At[0] -Message 'm-1' -Sequence 1 -Rest @(
-                'declines = [["structured", "no MessageType"]]')
-            Get-Entry -Node $script:At[0] -Message 'm-2' -Sequence 2 -Rest @(
-                'validation = [["schema", "valid"]]'
-                'promoted = [["MessageType", "Invoice"]]'
-                'declines = [["structured", "MessageType is Invoice"], ["edi", "paused"]]')
-            Get-Entry -Node $script:At[1] -Message 'm-3' -Sequence 1 -Rest @()
-        )
-    }
+        It 'lists each entry as the record, drilled and sorted, with a table and a list view' {
+            [object[]] $listed = @(Get-XmipDeadMessage -Snapshot $script:Published)
 
-    It 'lists each entry as the record, drilled and sorted, with a table and a list view' {
-        [object[]] $listed = @(Get-XmipDeadMessage -Snapshot $script:Published)
-
-        $listed.Count | Should -Be 3
-        $listed[0] | Should -BeOfType ([Xmip.Operate.DeadMessageRecord])
-        # The oldest first when no column is named.
-        $listed.Message | Should -Be @('m-1', 'm-3', 'm-2')
-        [Xmip.Surface.DeadMessageQuery]::NodeName($listed[1]) |
-            Should -Be $script:Cluster.Nodes[1]
+            $listed.Count | Should -Be 3
+            $listed[0] | Should -BeOfType ([Xmip.Operate.DeadMessageRecord])
+            # The oldest first when no column is named.
+            $listed.Message | Should -Be @('m-1', 'm-3', 'm-2')
+            [Xmip.Surface.DeadMessageQuery]::NodeName($listed[1]) |
+                Should -Be $script:Cluster.Nodes[1]
         @(Get-XmipDeadMessage -Snapshot $script:Published -Location $script:At[0]).
-            Count | Should -Be 2
+        Count | Should -Be 2
         (Get-XmipDeadMessage -Snapshot $script:Published -Pattern '*/dead-message/m-3').
-            Message | Should -Be 'm-3'
+        Message | Should -Be 'm-3'
         (Get-XmipDeadMessage -Snapshot $script:Published -Sort 'declines' -Descending)[0].
-            Message | Should -Be 'm-2'
+        Message | Should -Be 'm-2'
         # A table to list and a list to open one.
         @((Get-FormatData -TypeName 'Xmip.Operate.DeadMessageRecord').
-                FormatViewDefinition).Count | Should -Be 2
+            FormatViewDefinition).Count | Should -Be 2
     }
 
     It 'opens one Message with its gate verdicts, promoted properties and declines' {
@@ -1546,13 +1546,13 @@ Describe 'Get-XmipDeadMessage lists and opens the Dead Message Queues' {
             Get-XmipDeadMessage -Snapshot $script:Published -Location $script:At[1] |
                 Invoke-XmipAction -Snapshot $script:Published -Action 'Replay' -Who 'alice' `
                     -Confirm:$false -ErrorAction Stop
-        } | Should -Throw -PassThru
+            } | Should -Throw -PassThru
 
-        # Found, and refused once, up front, in the snapshot's words: nothing
-        # is sent.
-        $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
-        $declined.Exception.Message |
-            Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
+            # Found, and refused once, up front, in the snapshot's words: nothing
+            # is sent.
+            $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
+            $declined.Exception.Message |
+                Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
         $declined.TargetObject.Node | Should -Be $script:At[1]
         $declined.TargetObject.Target | Should -Be 'm-3'
     }
@@ -1626,14 +1626,14 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
         @(Get-XmipInstance -Snapshot $script:Published -Location $script:At[1]).Count |
             Should -Be 0
         @((Get-FormatData -TypeName 'Xmip.Operate.WorkProcessInstanceRecord').
-                FormatViewDefinition).Count | Should -Be 2
+            FormatViewDefinition).Count | Should -Be 2
     }
 
     It 'lists newest started first, or as -Sort and -Order ask, the identifier last' {
         # ADR-0066, amendment 2026-12-08; the owner: "The instances, sorted by
         # id does not help".
         @(Get-XmipInstance -Snapshot $script:Published -Sort 'started' -Order 'ascending').
-            Instance | Should -Be @('i-1', 'i-2')
+        Instance | Should -Be @('i-1', 'i-2')
         @(Get-XmipInstance -Snapshot $script:Published -Sort 'state').Instance |
             Should -Be @('i-2', 'i-1') -Because 'failed before waiting'
         @(Get-XmipInstance -Snapshot $script:Published -Sort 'name').Instance |
@@ -1682,10 +1682,10 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
             Get-XmipInstance -Snapshot $script:Published -FailedMessage |
                 Invoke-XmipAction -Snapshot $script:Published -Action 'Dismiss' `
                     -Confirm:$false -ErrorAction Stop
-        } | Should -Throw -PassThru
-        $piped.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
-        $piped.Exception.Message |
-            Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
+            } | Should -Throw -PassThru
+            $piped.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
+            $piped.Exception.Message |
+                Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
         $piped.TargetObject.Node | Should -Be $script:At[0]
         $piped.TargetObject.Target | Should -Be 'j-1'
     }
@@ -1733,7 +1733,7 @@ Describe 'Get-XmipScope lists the Messages that failed, which Invoke-XmipAction 
         $failed[0].Reason | Should -Be 'invoices: the far end refused it'
 
         $paged = @(Get-XmipScope -Snapshot $script:Published -Scope $script:Port `
-            -FailedMessage -Offset 4 -Limit 1)
+                -FailedMessage -Offset 4 -Limit 1)
         $paged.Journey | Should -Be @('j-2')
         Get-FormatData -TypeName 'Xmip.Operate.FailedMessageRecord' |
             Should -Not -BeNullOrEmpty
@@ -1765,7 +1765,7 @@ Describe 'Get-XmipScope lists the Messages that failed, which Invoke-XmipAction 
             Should -BeNullOrEmpty
         [object[]] $none = @()
         $quiet = @(Get-XmipScope -Snapshot $script:Published `
-            -Scope "$($script:Sending)/send/nothing" -FailedMessage -ErrorVariable none)
+                -Scope "$($script:Sending)/send/nothing" -FailedMessage -ErrorVariable none)
         $quiet.Count | Should -Be 0
         $none.Count | Should -Be 0
     }
@@ -1783,12 +1783,12 @@ Describe 'Get-XmipScope lists the Messages that failed, which Invoke-XmipAction 
                 Get-XmipScope -Snapshot $script:Published -Scope $script:Port -FailedMessage |
                     Invoke-XmipAction -Snapshot $script:Published -Action $action -Who 'alice' `
                         -Confirm:$false -ErrorAction Stop
-            } | Should -Throw -PassThru
+                } | Should -Throw -PassThru
 
-            # Refused once, up front, in the snapshot's words: nothing is sent.
-            $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
-            $declined.Exception.Message |
-                Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
+                # Refused once, up front, in the snapshot's words: nothing is sent.
+                $declined.FullyQualifiedErrorId | Should -BeLike 'XmipActionDeclined*'
+                $declined.Exception.Message |
+                    Should -Be "REFUSED: $([Xmip.Surface.SnapshotOperator]::NotActed)"
             $declined.TargetObject.Target | Should -Be @('j-1', 'j-2')
         }
     }
@@ -1933,7 +1933,7 @@ Describe 'New-XmipCertificate makes and signs a person''s certificate' {
         # The node's slice, signed by that authority through
         # xmip_cluster_signed_slice_v1, as a cluster's file declares it.
         [string] $cluster = "[service]`nname = `"n`"`n`n[nodes.d.provision.operator]`n" +
-            "authority = `"authority`"`n"
+        "authority = `"authority`"`n"
         [string] $answer = ''
         $sliced = [Xmip.Surface.RuntimeLibrary]::Rules.Design.TrySignedSlice(
             $cluster, 'd', 'c', $kept,

@@ -86,16 +86,20 @@ function ConvertTo-Paragraph {
                 $child -isnot [System.Xml.XmlComment]) {
                 [void] $current.Append($child.Value)
             }
-        } elseif ($child.LocalName -in 'para', 'list', 'item') {
+        }
+        elseif ($child.LocalName -in 'para', 'list', 'item') {
             ConvertFrom-Said -Text $current.ToString()
             [void] $current.Clear()
             ConvertTo-Paragraph -Node $child
-        } elseif ($child.LocalName -in 'see', 'seealso') {
+        }
+        elseif ($child.LocalName -in 'see', 'seealso') {
             [string] $named = $child.GetAttribute('cref') -replace '^.*[.:]', ''
             [void] $current.Append(($child.InnerText ? $child.InnerText : $named))
-        } elseif ($child.LocalName -in 'paramref', 'typeparamref') {
+        }
+        elseif ($child.LocalName -in 'paramref', 'typeparamref') {
             [void] $current.Append($child.GetAttribute('name'))
-        } else {
+        }
+        else {
             [void] $current.Append($child.InnerText)
         }
     }
@@ -177,7 +181,7 @@ function Write-Parameter {
     [bool] $switch = $type -eq [System.Management.Automation.SwitchParameter]
     $property = $Cmdlet.ImplementingType.GetProperty($one.Name)
     [bool] $globbing = $null -ne $property -and
-        $property.IsDefined([System.Management.Automation.SupportsWildcardsAttribute], $true)
+    $property.IsDefined([System.Management.Automation.SupportsWildcardsAttribute], $true)
     [int[]] $positions = @($Seen | Where-Object Position -GE 0 | ForEach-Object Position)
     [string[]] $aliases = @($one.Aliases)
     # Required where every set it is in requires it; each syntax line says
@@ -240,7 +244,7 @@ function Get-Shown {
     param([System.Management.Automation.CommandParameterSetInfo] $Set)
 
     [System.Collections.Generic.ISet[string]] $common =
-        [System.Management.Automation.Cmdlet]::CommonParameters
+    [System.Management.Automation.Cmdlet]::CommonParameters
 
     $Set.Parameters |
         Where-Object { -not $common.Contains($_.Name) } |
@@ -375,7 +379,8 @@ try {
     }
     $writer.WriteEndElement()
     $writer.WriteEndDocument()
-} finally {
+}
+finally {
     $writer.Dispose()
 }
 
