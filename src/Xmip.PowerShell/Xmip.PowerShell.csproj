@@ -16,6 +16,12 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
+  <!-- Its own analyzer rule. Added in the project file, which the SDK reads
+       before its targets turn these items into the compiler's list. -->
+  <ItemGroup>
+    <GlobalAnalyzerConfigFiles Include="cmdlet.globalconfig" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Compile-time surface only: PowerShell 7's own SDK, not
          PowerShellStandard.Library, which is Windows PowerShell 5.1's
@@ -23,7 +29,7 @@
          the real assemblies and their native libraries at run time, which
          is why only the compile assets are taken and nothing of the SDK is
          ever copied to the output. -->
-    <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.7.0">
+    <PackageReference Include="Microsoft.PowerShell.SDK">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>compile</IncludeAssets>
     </PackageReference>
@@ -64,10 +70,10 @@
           Inputs="$(TargetPath);@(DocFileItem);$(CmdletHelpWriter)"
           Outputs="$(TargetPath)-Help.xml">
     <PropertyGroup>
-      <_CmdletHelp>pwsh -NoProfile -NonInteractive -File &quot;$(CmdletHelpWriter)&quot;</_CmdletHelp>
-      <_CmdletHelp>$(_CmdletHelp) -Assembly &quot;$(TargetPath)&quot;</_CmdletHelp>
-      <_CmdletHelp>$(_CmdletHelp) -Documentation &quot;@(DocFileItem->'%(FullPath)')&quot;</_CmdletHelp>
-      <_CmdletHelp>$(_CmdletHelp) -Destination &quot;$(TargetPath)-Help.xml&quot;</_CmdletHelp>
+      <_CmdletHelp>pwsh -NoProfile -NonInteractive -File "$(CmdletHelpWriter)"</_CmdletHelp>
+      <_CmdletHelp>$(_CmdletHelp) -Assembly "$(TargetPath)"</_CmdletHelp>
+      <_CmdletHelp>$(_CmdletHelp) -Documentation "@(DocFileItem->'%(FullPath)')"</_CmdletHelp>
+      <_CmdletHelp>$(_CmdletHelp) -Destination "$(TargetPath)-Help.xml"</_CmdletHelp>
     </PropertyGroup>
     <Exec Command="$(_CmdletHelp)" />
     <ItemGroup>

@@ -7,7 +7,7 @@ namespace Xmip.PowerShell;
 // Health at and beneath a scope, read through Xmip.Surface, the model the
 // executable and the GUI read, so the cmdlet and `xmip health` answer one
 // question from one surface in one way (ADR-0052 clause 1). Objects out,
-// never text. Its sibling, Get-XmipScope, is in OperatorCommands.cs.
+// never text. Its sibling, Get-XmipScope, is in GetXmipScopeCommand.cs.
 
 /// <summary>
 /// <para type="synopsis">Health at and beneath a scope.</para>
@@ -21,8 +21,8 @@ namespace Xmip.PowerShell;
 /// together (ADR-0041).
 /// </remarks>
 /// <example>
-/// <code>Get-XmipHealth -Scope xmip:///&lt;cluster&gt; `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>Get-XmipHealth -Scope xmip:///&lt;cluster&gt; -Local xmip-&lt;cluster&gt;-&lt;node&gt;
+/// </code>
 /// <para>Every record at and beneath the cluster, worst first, from the node
 /// on this machine at that local endpoint; where that node gathers its
 /// cluster's view, the answer is the whole cluster's, and each record's
@@ -34,8 +34,9 @@ namespace Xmip.PowerShell;
 /// published snapshot.</para>
 /// </example>
 /// <example>
-/// <code>Get-XmipHealth -Scope xmip:///&lt;cluster&gt; -Local xmip-&lt;cluster&gt;-&lt;node&gt; `
-///     -Follow</code>
+/// <code>
+/// Get-XmipHealth -Scope xmip:///&lt;cluster&gt; -Local xmip-&lt;cluster&gt;-&lt;node&gt; -Follow
+/// </code>
 /// <para>The records now, then again each time the publication advances and
 /// they changed, until Ctrl+C.</para>
 /// </example>
@@ -62,31 +63,31 @@ public sealed class GetXmipHealthCommand : XmipSurfaceCommand
     public SwitchParameter Follow { get; set; }
 
     /// <inheritdoc />
-    protected override void Process()
+    protected override void Process(IOperatorSurface surface)
     {
         foreach (string argument in Scope)
         {
-            if (Select(argument) is not { } chosen)
+            if (Select(surface, argument) is not { } chosen)
             {
                 continue;
             }
 
             if (Follow)
             {
-                Following(chosen, (surface, now) =>
-                    (IReadOnlyList<HealthRecord>)[.. now.Scopes.SelectMany(surface.Health)]);
+                Following(surface, chosen, (followed, now) =>
+                    (IReadOnlyList<HealthRecord>)[.. now.Scopes.SelectMany(followed.Health)]);
 
                 return;
             }
 
             foreach (string scope in chosen.Scopes)
             {
-                IReadOnlyList<HealthRecord> records = Surface.Health(scope);
+                IReadOnlyList<HealthRecord> records = surface.Health(scope);
 
                 if (records.Count == 0)
                 {
                     Refuse(new ErrorRecord(
-                        new ItemNotFoundException(English.NothingAt(scope, Surface.Source)),
+                        new ItemNotFoundException(English.NothingAt(scope, surface.Source)),
                         "XmipScopeNotFound",
                         ErrorCategory.ObjectNotFound,
                         scope));
@@ -94,11 +95,11 @@ public sealed class GetXmipHealthCommand : XmipSurfaceCommand
                     continue;
                 }
 
-                ClusterNamed cluster = ClusterNamed.Of(ClusterSurfaces.NameOf(Surface), Surface);
+                ClusterNamed cluster = ClusterNamed.Of(ClusterSurfaces.NameOf(surface), surface);
 
                 foreach (HealthRecord record in records)
                 {
-                    WriteObject(Answered(Surface, record, cluster));
+                    WriteObject(Answered(surface, record, cluster));
                 }
             }
         }

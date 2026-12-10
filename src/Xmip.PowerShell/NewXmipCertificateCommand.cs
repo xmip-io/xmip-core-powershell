@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using Xmip.Operate;
 using Xmip.Surface;
 
 namespace Xmip.PowerShell;
@@ -40,15 +41,14 @@ namespace Xmip.PowerShell;
 /// the folder phone as operator.key and operator.csr, to be signed.</para>
 /// </example>
 /// <example>
-/// <code>New-XmipCertificate -Request phone/operator.csr -Configuration node.xmip `
-///     -Path phone/operator.pem</code>
+/// <code>$sign = @{ Request = 'phone/operator.csr'; Configuration = 'node.xmip' }
+/// New-XmipCertificate @sign -Path phone/operator.pem</code>
 /// <para>Signs the request by the authority node.xmip names in
 /// [provision.operator], and writes the chain to phone/operator.pem.</para>
 /// </example>
 /// <example>
-/// <code>New-XmipCertificate -Node &lt;node&gt; -Cluster &lt;cluster&gt; -Authority ca `
-///     -Name &lt;node&gt;.xmip.test `
-///     -Path &lt;node&gt;</code>
+/// <code>$issue = @{ Node = '&lt;node&gt;'; Cluster = '&lt;cluster&gt;'; Authority = 'ca' }
+/// New-XmipCertificate @issue -Name &lt;node&gt;.xmip.test -Path &lt;node&gt;</code>
 /// <para>Issues the node of the cluster a fresh key and certificate from the
 /// authority kept in the folder ca, made there where none is.</para>
 /// </example>
@@ -164,7 +164,7 @@ public sealed class NewXmipCertificateCommand : CertificateCommand
     public string? Path { get; set; }
 
     /// <inheritdoc />
-    protected override void Process()
+    protected override void Process(RuntimeCertificates certificates)
     {
         string? path = Path is null ? null : GetUnresolvedProviderPathFromPSPath(Path);
         string here = path ?? SessionState.Path.CurrentFileSystemLocation.ProviderPath;
@@ -176,7 +176,7 @@ public sealed class NewXmipCertificateCommand : CertificateCommand
                 Act(here, $"Issue node {Node} its key and certificate", () =>
                 {
                     NodeCertified issued = NodeCertificate.Issue(
-                        Certificates, Full(Authority), Cluster, Node, Name, here);
+                        certificates, Full(Authority), Cluster, Node, Name, here);
                     return (issued.Ok, issued.Refused, issued, issued.Certificate);
                 });
                 return;
@@ -184,7 +184,7 @@ public sealed class NewXmipCertificateCommand : CertificateCommand
                 Act(here, $"Make node {Node}'s request to carry to the authority", () =>
                 {
                     CarriedRequest asked = AuthorityCertificate.Request(
-                        Certificates, Node, Name, here);
+                        certificates, Node, Name, here);
                     return (asked.Ok, asked.Refused, asked, asked.Request);
                 });
                 return;
@@ -192,7 +192,7 @@ public sealed class NewXmipCertificateCommand : CertificateCommand
                 Act(Full(Request), "Sign by the cluster's authority", () =>
                 {
                     CarriedSigned signed = AuthorityCertificate.Sign(
-                        Certificates, Full(Authority), Full(Request), Name, path);
+                        certificates, Full(Authority), Full(Request), Name, path);
                     return (signed.Ok, signed.Refused, signed, signed.Serial);
                 });
                 return;
@@ -200,7 +200,7 @@ public sealed class NewXmipCertificateCommand : CertificateCommand
                 Act(here, $"Import {Import} as this node's certificate", () =>
                 {
                     CarriedImport imported = AuthorityCertificate.Import(
-                        Certificates, Full(Import), here);
+                        certificates, Full(Import), here);
                     return (imported.Ok, imported.Refused, imported, imported.Serial);
                 });
                 return;
@@ -208,7 +208,7 @@ public sealed class NewXmipCertificateCommand : CertificateCommand
                 Act(Full(Authority), $"Set up the authority of cluster {Cluster}", () =>
                 {
                     AuthorityState set = AuthorityCertificate.SetUp(
-                        Certificates, Full(Authority), Cluster, Publish);
+                        certificates, Full(Authority), Cluster, Publish);
                     return (set.Ok, set.Refused, set, set.Fingerprint);
                 });
                 return;
@@ -216,7 +216,7 @@ public sealed class NewXmipCertificateCommand : CertificateCommand
                 if (ShouldProcess(here, $"Make a key and certificate request for {Operator}"))
                 {
                     OperatorRequested made =
-                        OperatorCertificate.Request(Certificates, Operator, here);
+                        OperatorCertificate.Request(certificates, Operator, here);
                     Answer(made.Ok, made.Refused, made, here);
                 }
 
@@ -225,7 +225,7 @@ public sealed class NewXmipCertificateCommand : CertificateCommand
                 Act(Full(Request), "Sign by the cluster's authority", () =>
                 {
                     OperatorSigned signed = OperatorCertificate.Sign(
-                        Certificates, Full(Request), Full(Configuration), path);
+                        certificates, Full(Request), Full(Configuration), path);
                     return (signed.Ok, signed.Refused, signed, signed.Written ?? "signed");
                 });
                 return;

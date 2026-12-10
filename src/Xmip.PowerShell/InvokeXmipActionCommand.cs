@@ -29,23 +29,22 @@ namespace Xmip.PowerShell;
 /// the role, checks the object is still what it was found as, refuses it
 /// where it is not, nothing done, and acts, audited there with who acted.
 /// One <see cref="ObjectActed"/> per object comes out, in the order piped
-/// in; one refused or greyed is also written as a non-terminating
+/// in; one refused or grayed is also written as a non-terminating
 /// error. A surface that declines every act, a snapshot, is refused once, up
 /// front, in its own words — under -WhatIf a warning — and nothing is asked
 /// or sent: no confirmation, and no object out for what it would have
 /// asked.</para>
 /// </remarks>
 /// <example>
-/// <code>Get-XmipSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt; |
-///     Invoke-XmipAction -Action Pause -WhatIf -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>Invoke-XmipAction -Action Pause -WhatIf -InputObject (
+///     Get-XmipSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt;)</code>
 /// <para>Says, for each Subscription the node routes by, whether it would be
 /// paused, and why not where it would not, nothing asked.</para>
 /// </example>
 /// <example>
-/// <code>Get-XmipScope -Scope xmip:///&lt;cluster&gt;/node/&lt;node&gt; -FailedMessage `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt; |
-///     Invoke-XmipAction -Action Dismiss -Who alice -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>$local = @{ Local = 'xmip-&lt;cluster&gt;-&lt;node&gt;' }
+/// Get-XmipScope -Scope xmip:///&lt;cluster&gt;/node/&lt;node&gt; -FailedMessage @local |
+///     Invoke-XmipAction -Action Dismiss -Who alice @local</code>
 /// <para>Gives up for good every Message that failed at a Send Port of the
 /// node, after asking, each audited as alice's.</para>
 /// </example>
@@ -85,7 +84,7 @@ public sealed class InvokeXmipActionCommand : XmipSurfaceCommand
     public string? Who { get; set; }
 
     /// <inheritdoc />
-    protected override void Process()
+    protected override void Process(IOperatorSurface surface)
     {
         foreach (PSObject piped in InputObject)
         {
@@ -109,53 +108,45 @@ public sealed class InvokeXmipActionCommand : XmipSurfaceCommand
     }
 
     /// <inheritdoc />
-    protected override void Finish()
+    protected override void Finish(IOperatorSurface surface)
     {
-        try
+        ObjectActed?[] answered = new ObjectActed?[_objects.Count];
+        string declines = surface.Declines;
+
+        // A surface that declines every act is refused once, up front, in
+        // its own words, and nothing is asked or sent — under -WhatIf said as
+        // a warning: read from what it says it takes, never its kind
+        // (IOperatorSurface.Declines; ADR-0052, amendment 2026-12-09).
+        if (_objects.Count > 0 && declines.Length > 0)
         {
-            ObjectActed?[] answered = new ObjectActed?[_objects.Count];
-            string declines = Surface.Declines;
-
-            // A surface that declines every act is refused once, up front, in
-            // its own words, and nothing is asked or sent — under -WhatIf
-            // said as a warning: read from what it says it takes, never its
-            // kind (IOperatorSurface.Declines; ADR-0052, amendment
-            // 2026-12-09).
-            if (_objects.Count > 0 && declines.Length > 0)
+            if (WhatIfAsked)
             {
-                if (WhatIfAsked)
-                {
-                    WriteWarning(declines);
-                }
-                else
-                {
-                    // Its target, every object piped in: none is asked.
-                    IActionable[] piped = [.. _objects];
-                    Refuse(new ErrorRecord(
-                        new InvalidOperationException($"REFUSED: {declines}"),
-                        "XmipActionDeclined",
-                        ErrorCategory.InvalidOperation,
-                        piped));
-                }
+                WriteWarning(declines);
             }
-
-            foreach (IGrouping<ushort, int> group in Enumerable.Range(0, _objects.Count)
-                .GroupBy(at => _objects[at].TypeNumber))
+            else
             {
-                Each(group.Key, [.. group], answered, declines.Length > 0);
-            }
-
-            foreach (ObjectActed? one in answered)
-            {
-                if (one is not null)
-                {
-                    WriteObject(one);
-                }
+                // Its target, every object piped in: none is asked.
+                IActionable[] piped = [.. _objects];
+                Refuse(new ErrorRecord(
+                    new InvalidOperationException($"REFUSED: {declines}"),
+                    "XmipActionDeclined",
+                    ErrorCategory.InvalidOperation,
+                    piped));
             }
         }
-        finally
+
+        foreach (IGrouping<ushort, int> group in Enumerable.Range(0, _objects.Count)
+            .GroupBy(at => _objects[at].TypeNumber))
         {
-            base.Finish();
+            Each(surface, group.Key, [.. group], answered, declines.Length > 0);
+        }
+
+        foreach (ObjectActed? one in answered)
+        {
+            if (one is not null)
+            {
+                WriteObject(one);
+            }
         }
     }
 
@@ -170,7 +161,11 @@ public sealed class InvokeXmipActionCommand : XmipSurfaceCommand
     // action applies to asked in one call — none where the surface declines
     // every act, which was refused once already.
     private void Each(
-        ushort number, IReadOnlyList<int> places, ObjectActed?[] answered, bool declined)
+        IOperatorSurface surface,
+        ushort number,
+        IReadOnlyList<int> places,
+        ObjectActed?[] answered,
+        bool declined)
     {
         RuntimeActions actions = RuntimeLibrary.Rules.Actions;
         ObjectType? type = actions.Of(number);
@@ -188,8 +183,8 @@ public sealed class InvokeXmipActionCommand : XmipSurfaceCommand
             {
                 IActionable one = _objects[at];
                 answered[at] = Refused(
-                    new ObjectActed(one.Node, one.Target, typeName, Action, ActOutcome.Refused,
-                        refused),
+                    new ObjectActed(one.Node, one.Target, typeName, Action,
+                        Abi.Operate.Acted.Refused, refused),
                     "XmipActionUndeclared");
             }
 
@@ -197,7 +192,7 @@ public sealed class InvokeXmipActionCommand : XmipSurfaceCommand
         }
 
         IReadOnlyList<IActionable> objects = [.. places.Select(at => _objects[at])];
-        ActionPreview preview = Surface.Preview(action.Id, objects);
+        ActionPreview preview = surface.Preview(action.Id, objects);
         List<int> applying = [];
 
         for (int at = 0; at < places.Count; at++)
@@ -212,8 +207,8 @@ public sealed class InvokeXmipActionCommand : XmipSurfaceCommand
 
             answered[places[at]] = Refused(
                 new ObjectActed(seen.Node, seen.Target, typeName, action.Name,
-                    ActOutcome.Refused, seen.Said),
-                "XmipActionGreyed");
+                    Abi.Operate.Acted.Refused, seen.Said),
+                "XmipActionGrayed");
         }
 
         string caption = $"{action.Name} {typeName}";
@@ -232,21 +227,21 @@ public sealed class InvokeXmipActionCommand : XmipSurfaceCommand
         }
 
         IReadOnlyList<ObjectActed> acted =
-            Surface.Act(action.Id, asked, ScopeOperation.Who(Who), caller: null);
+            surface.Act(action.Id, asked, ScopeOperation.Who(Who), caller: null);
 
         for (int at = 0; at < acted.Count; at++)
         {
             ObjectActed done = acted[at];
             string target = Target(typeName, asked[at]);
 
-            if (done.Outcome == ActOutcome.Refused)
+            if (done.Outcome == Abi.Operate.Acted.Refused)
             {
                 answered[places[applying[at]]] = Refused(done, "XmipActionRefused");
 
                 continue;
             }
 
-            if (done.Outcome == ActOutcome.Asked)
+            if (done.Outcome == Abi.Operate.Acted.Asked)
             {
                 WriteWarning(done.Said);
             }
@@ -272,44 +267,5 @@ public sealed class InvokeXmipActionCommand : XmipSurfaceCommand
     private static string Target(string type, IActionable one)
     {
         return $"{type} {one.Target} at {one.Node}";
-    }
-}
-
-/// <summary>What Tab offers for <c>-Action</c>: every action a type Xmip
-/// declares, by its name, read from the runtime, so no word list is kept
-/// here.</summary>
-public sealed class ActionWords : IArgumentCompleter
-{
-    /// <inheritdoc />
-    public IEnumerable<CompletionResult> CompleteArgument(
-        string commandName,
-        string parameterName,
-        string wordToComplete,
-        System.Management.Automation.Language.CommandAst commandAst,
-        System.Collections.IDictionary fakeBoundParameters)
-    {
-        string typed = (wordToComplete ?? string.Empty).Trim('\'', '"');
-        IReadOnlyList<ObjectType> types;
-
-        try
-        {
-            types = RuntimeLibrary.Rules.Actions.Types;
-        }
-        catch (InvalidOperationException)
-        {
-            return [];
-        }
-
-        return types
-            .SelectMany(type => type.Actions.Select(action => (type, action)))
-            .GroupBy(pair => pair.action.Word, StringComparer.Ordinal)
-            .Where(words => words.Key.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
-            .Select(words => new CompletionResult(
-                words.Key,
-                words.Key,
-                CompletionResultType.ParameterValue,
-                string.Join(
-                    "; ",
-                    words.Select(pair => $"{pair.type.Name}: {pair.action.Says}"))));
     }
 }

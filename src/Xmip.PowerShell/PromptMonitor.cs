@@ -2,26 +2,6 @@ using Xmip.Surface;
 
 namespace Xmip.PowerShell;
 
-/// <summary>One colored piece of the prompt segment.</summary>
-public sealed record XmipPromptPart(string Text, ConsoleColor Color);
-
-/// <summary>A prompt-safe rendering of the latest operator snapshot: the parts
-/// in order, each in its color, and the whole as one line of text.</summary>
-public sealed record XmipPromptSegment(XmipPromptPart[] Parts)
-{
-    /// <summary>The whole segment as text, for anything that wants a line.</summary>
-    public string Text => string.Concat(Parts.Select(part => part.Text));
-
-    /// <summary>The first part's color, the segment's color when it is one word.</summary>
-    public ConsoleColor Color => Parts.Length > 0 ? Parts[0].Color : ConsoleColor.DarkGray;
-
-    /// <summary>A segment of one part.</summary>
-    public static XmipPromptSegment Plain(string text, ConsoleColor color)
-    {
-        return new XmipPromptSegment([new XmipPromptPart(text, color)]);
-    }
-}
-
 /// <summary>
 /// Follows Xmip in the background and exposes only an atomic cached segment to
 /// PowerShell's prompt function. The prompt thread never touches the runtime.
@@ -39,44 +19,48 @@ public static class PromptMonitor
     /// <summary>The action the prompt's failures are audited as.</summary>
     public const string PromptAction = "prompt";
 
-    private static readonly Lock Gate = new();
-    private static CancellationTokenSource? _stop;
-    private static Task? _worker;
-    private static XmipPromptSegment _current = Connecting();
+    private static readonly Lock s_gate = new();
+    private static CancellationTokenSource? s_stop;
+    private static Task? s_worker;
+    private static XmipPromptSegment s_current = Connecting();
 
     // What the session said to follow, over the document's choice — a
     // snapshot, or a node on this machine or another — and which observer may
     // write the segment: one that was replaced must not overwrite what its
     // successor published.
-    private static SurfaceLine _followed = SurfaceLine.None;
-    private static int _generation;
+    private static SurfaceLine s_followed = SurfaceLine.None;
+    private static int s_generation;
 
     // How many clusters the session said are rolling beside the one followed.
     // The prompt follows one publication — a rollup over two clusters would be
     // a mood at a scope in neither tree — but it must not read as the whole
     // estate when it is half of it (ADR-0052, amendment 2026-09-20).
-    private static int _beside;
+    private static int s_beside;
 
     // What this observer has seen the message path move: the one watch every
     // surface keeps between two reads (ADR-0052, amendment 2026-09-20). One
     // observer writes it, so it needs no guard beyond the generation's.
-    private static FigureWatch _watch = new();
+    private static FigureWatch s_watch = new();
 
     /// <summary>The latest cached segment; reading it cannot block.</summary>
-    public static XmipPromptSegment Current => Volatile.Read(ref _current);
+    public static XmipPromptSegment Current => Volatile.Read(ref s_current);
 
     /// <summary>Begin observing once. Safe to call on repeated imports.</summary>
     public static void Start()
     {
-        lock (Gate)
+        CancellationTokenSource? replaced;
+
+        lock (s_gate)
         {
-            if (_worker is { IsCompleted: false })
+            if (s_worker is { IsCompleted: false })
             {
                 return;
             }
 
-            Restart();
+            replaced = Restart();
         }
+
+        End(replaced);
     }
 
     /// <summary>
@@ -102,6 +86,8 @@ public static class PromptMonitor
     /// tell the segment was one of them. The others are named, never counted
     /// from files on disk: a surface is stated (clause 3).
     /// </summary>
+    /// <remarks>An array, never a span: PowerShell calls it, and PowerShell
+    /// passes no span.</remarks>
     public static void Follow(string snapshot, params string[] beside)
     {
         Follow(new SurfaceLine(Snapshot: snapshot), beside);
@@ -122,50 +108,74 @@ public static class PromptMonitor
         ArgumentNullException.ThrowIfNull(line);
         ArgumentNullException.ThrowIfNull(beside);
 
-        lock (Gate)
+        CancellationTokenSource? replaced;
+
+        lock (s_gate)
         {
             string? followed = string.IsNullOrWhiteSpace(line.Snapshot)
                 ? null
                 : Path.GetFullPath(line.Snapshot);
-            _followed = line with { Snapshot = followed };
-            _beside = beside
+            s_followed = line with { Snapshot = followed };
+            s_beside = beside
                 .Where(other => !string.IsNullOrWhiteSpace(other))
                 .Select(Path.GetFullPath)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Count(other => !string.Equals(
                     other, followed, StringComparison.OrdinalIgnoreCase));
-            _stop?.Cancel();
-            Restart();
+            replaced = Restart();
         }
+
+        End(replaced);
     }
 
-    // Under the gate: a new observer under a new generation.
-    private static void Restart()
+    // Under the gate: a new observer under a new generation, on the system's
+    // clock — the one place the prompt's time comes from. The source it
+    // replaces is the caller's to end, once out of the gate.
+    private static CancellationTokenSource? Restart()
     {
-        _stop?.Dispose();
-        _stop = new CancellationTokenSource();
-        int generation = Interlocked.Increment(ref _generation);
-        _watch = new FigureWatch();
-        CancellationToken stop = _stop.Token;
-        Volatile.Write(ref _current, Connecting());
-        _worker = Task.Run(() => ObserveAsync(generation, stop));
+        CancellationTokenSource? replaced = s_stop;
+        s_stop = new CancellationTokenSource();
+        int generation = Interlocked.Increment(ref s_generation);
+        s_watch = new FigureWatch();
+        CancellationToken stop = s_stop.Token;
+        Volatile.Write(ref s_current, Connecting());
+        s_worker = Task.Run(() => ObserveAsync(generation, TimeProvider.System, stop));
+
+        return replaced;
+    }
+
+    // Outside the gate: Cancel runs what is registered on the token where it
+    // is called, and none of it may wait on the gate. Only one caller holds a
+    // source, taken out of the field under the gate, so it ends it once.
+    private static void End(CancellationTokenSource? stop)
+    {
+        if (stop is not null)
+        {
+            stop.Cancel();
+            stop.Dispose();
+        }
     }
 
     private static void Say(int generation, XmipPromptSegment segment)
     {
-        if (generation == Volatile.Read(ref _generation))
+        if (generation == Volatile.Read(ref s_generation))
         {
-            Volatile.Write(ref _current, segment);
+            Volatile.Write(ref s_current, segment);
         }
     }
 
     /// <summary>End observation. The worker owns and later disposes its surface.</summary>
     public static void Stop()
     {
-        lock (Gate)
+        CancellationTokenSource? stop;
+
+        lock (s_gate)
         {
-            _stop?.Cancel();
+            stop = s_stop;
+            s_stop = null;
         }
+
+        End(stop);
     }
 
     /// <summary>
@@ -181,7 +191,8 @@ public static class PromptMonitor
         return Nothing;
     }
 
-    private static async Task ObserveAsync(int generation, CancellationToken stop)
+    private static async Task ObserveAsync(
+        int generation, TimeProvider clock, CancellationToken stop)
     {
         IOperatorSurface? surface = null;
 
@@ -196,7 +207,7 @@ public static class PromptMonitor
             {
                 try
                 {
-                    Publish(generation, surface);
+                    Publish(generation, surface, clock);
                     missed = null;
                 }
                 catch (Exception failure) when (failure is not OperationCanceledException)
@@ -225,7 +236,9 @@ public static class PromptMonitor
             ModuleAudit.Open().Failed(PromptAction, misconfigured);
             Say(generation, XmipPromptSegment.Plain("[Xmip misconfigured]", ConsoleColor.DarkRed));
         }
+#pragma warning disable CA1031 // The observer's top: a prompt never throws, the why is audited.
         catch (Exception failure)
+#pragma warning restore CA1031
         {
             // Nothing on the line, as posh-git says nothing; the why is in
             // the audit, never only absent from a screen (ADR-0062).
@@ -234,10 +247,7 @@ public static class PromptMonitor
         }
         finally
         {
-            if (surface is IDisposable disposable)
-            {
-                disposable.Dispose();
-            }
+            (surface as IDisposable)?.Dispose();
         }
     }
 
@@ -247,10 +257,10 @@ public static class PromptMonitor
     // one line (ADR-0052, amendment 2026-09-20) — else no node, said so.
     private static IOperatorSurface OpenSurface()
     {
-        return ModuleSurface.Stated(Volatile.Read(ref _followed));
+        return ModuleSurface.Stated(Volatile.Read(ref s_followed));
     }
 
-    private static void Publish(int generation, IOperatorSurface surface)
+    private static void Publish(int generation, IOperatorSurface surface, TimeProvider clock)
     {
         ScopeIndex index = surface.Index();
 
@@ -265,11 +275,13 @@ public static class PromptMonitor
         // never the cluster's sum: until 2026-09-26 R counted every Stream
         // beneath the root, the daily backlog's drain among them.
         Figures figures = surface.MessagePath();
-        FigureFlow flow = _watch.See(figures, DateTimeOffset.UtcNow, index.Revision);
-        int beside = Volatile.Read(ref _beside);
+        FigureFlow flow = s_watch.See(figures, clock.GetUtcNow(), index.Revision);
+        int beside = Volatile.Read(ref s_beside);
         // At the cluster, the prompt shows it as every surface does: its short
         // name (ADR-0028, amendment 2026-11-28).
         ClusterNamed cluster = ClusterNamed.Of(ClusterSurfaces.NameOf(surface), surface);
-        Say(generation, SegmentRender.Render(index, figures, flow, _watch.Before, beside, cluster));
+        XmipPromptSegment segment =
+            SegmentRender.Render(index, figures, flow, s_watch.Before, beside, cluster);
+        Say(generation, segment);
     }
 }

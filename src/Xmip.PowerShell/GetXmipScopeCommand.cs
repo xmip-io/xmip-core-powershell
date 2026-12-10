@@ -4,10 +4,10 @@ using Xmip.Surface;
 
 namespace Xmip.PowerShell;
 
-// The cmdlets that reach a running Xmip. ADR-0027 said the three in
-// Commands.cs describe the binding and none of them talks to a runtime; these
-// read through Xmip.Surface, the model the executable and the GUI read, so a
-// cmdlet and `xmip` answer one question from one surface in one way
+// The cmdlets that reach a running Xmip. ADR-0027 said the three that describe
+// the binding (GetXmipAbiCommand.cs) talk to no runtime; this one and those
+// like it read through Xmip.Surface, the model the executable and the GUI
+// read, so a cmdlet and `xmip` answer one question from one surface in one way
 // (ADR-0052 clause 1). Objects out, never text.
 
 /// <summary>
@@ -47,22 +47,24 @@ namespace Xmip.PowerShell;
 /// amendment 2026-11-25), as <c>Get-XmipInstance</c> lists it.</para>
 /// </remarks>
 /// <example>
-/// <code>Get-XmipScope -Scope 'xmip:///&lt;cluster&gt;/node/*' `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>
+/// Get-XmipScope -Scope 'xmip:///&lt;cluster&gt;/node/*' -Local xmip-&lt;cluster&gt;-&lt;node&gt;
+/// </code>
 /// <para>Every node of the cluster as a row, worst first: its mood and what
 /// it means, its worst leaf and that leaf's evidence, its figures and the
 /// pressure on what it bounds.</para>
 /// </example>
 /// <example>
-/// <code>Get-XmipScope -Scope xmip:///&lt;cluster&gt;/node/&lt;node&gt; -FailedMessage `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>$local = @{ Local = 'xmip-&lt;cluster&gt;-&lt;node&gt;' }
+/// Get-XmipScope -Scope xmip:///&lt;cluster&gt;/node/&lt;node&gt; -FailedMessage @local</code>
 /// <para>Every Message that failed at a Send Port of the node, a page of
 /// each Port.</para>
 /// </example>
 /// <example>
-/// <code>Get-XmipScope -Scope xmip:///&lt;cluster&gt;/node/&lt;node&gt;/SendPort/invoices `
-///     -FailedMessage -Local xmip-&lt;cluster&gt;-&lt;node&gt; |
-///     Invoke-XmipAction -Action Resume -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>$local = @{ Local = 'xmip-&lt;cluster&gt;-&lt;node&gt;' }
+/// $invoices = 'xmip:///&lt;cluster&gt;/node/&lt;node&gt;/SendPort/invoices'
+/// Get-XmipScope -Scope $invoices -FailedMessage @local |
+///     Invoke-XmipAction -Action Resume @local</code>
 /// <para>Resumes every Message that failed at the Send Port invoices, each
 /// from its last checkpoint.</para>
 /// </example>
@@ -122,34 +124,33 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
     [Parameter(ParameterSetName = FailedSet)]
     public uint Limit { get; set; }
 
-
     /// <inheritdoc />
-    protected override void Process()
+    protected override void Process(IOperatorSurface surface)
     {
         if (ParameterSetName == FailedSet)
         {
-            Failed();
+            Failed(surface);
 
             return;
         }
 
         foreach (string argument in Scope.Length == 0 ? [string.Empty] : Scope)
         {
-            if (Select(argument) is not { } chosen)
+            if (Select(surface, argument) is not { } chosen)
             {
                 continue;
             }
 
             if (Follow)
             {
-                Following(chosen, ScopeItem.Selected);
+                Following(surface, chosen, ScopeItem.Selected);
 
                 return;
             }
 
             // A pattern names each topmost scope it matched, worst first, as a
             // level of the tree reads; a literal scope is the one row.
-            IReadOnlyList<ScopeItem> rows = ScopeItem.Selected(Surface, chosen);
+            IReadOnlyList<ScopeItem> rows = ScopeItem.Selected(surface, chosen);
 
             foreach (ScopeItem row in rows)
             {
@@ -160,7 +161,7 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
             {
                 Refuse(new ErrorRecord(
                     new ItemNotFoundException(
-                        English.NothingAt(chosen.Argument, Surface.Source)),
+                        English.NothingAt(chosen.Argument, surface.Source)),
                     "XmipScopeNotFound",
                     ErrorCategory.ObjectNotFound,
                     chosen.Argument));
@@ -172,13 +173,13 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
     // the surface publishes where none is — one row each, and only for an
     // answer: a surface that cannot list them, or asked and was not answered,
     // says so as a non-terminating error in the words xmip says it with.
-    private void Failed()
+    private void Failed(IOperatorSurface surface)
     {
-        foreach (string scope in Scope.Length == 0 ? [Surface.Root()] : Scope)
+        foreach (string scope in Scope.Length == 0 ? [surface.Root()] : Scope)
         {
-            FailedMessageList failed = Surface.FailedMessages(scope, Offset, Limit);
+            FailedMessageList failed = surface.FailedMessages(scope, Offset, Limit);
 
-            if (FailedMessageError.Of(failed, scope, Surface.Source) is { } unlisted)
+            if (FailedMessageError.Of(failed, scope, surface.Source) is { } unlisted)
             {
                 Refuse(unlisted);
                 continue;

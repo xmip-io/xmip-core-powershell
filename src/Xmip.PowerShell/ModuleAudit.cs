@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Management.Automation;
 using Xmip.Operate;
 using Xmip.Surface;
@@ -20,7 +21,7 @@ public static class ModuleAudit
     /// <summary>The program's name on every record.</summary>
     public const string Program = "Xmip.PowerShell";
 
-    private static int _watching;
+    private static bool s_watching;
 
     /// <summary>The module's audit, as its document says now. The document is
     /// read at each use, so an edit to it is followed without a re-import.</summary>
@@ -33,13 +34,25 @@ public static class ModuleAudit
     }
 
     /// <summary>Audit what this module leaves unhandled in the session, once
-    /// per loaded copy of the module however often it is imported.</summary>
-    public static void Watch()
+    /// per loaded copy of the module however often it is imported. The audit
+    /// and the module's document are both read through the runtime's library,
+    /// so it is loaded first: false where none loads, with
+    /// <paramref name="refusal"/> naming the library looked for and where,
+    /// and nothing read. The import is refused in those words, never as a
+    /// failure to read <c>powershell.toml</c> (open problem 621).</summary>
+    public static bool TryWatch([NotNullWhen(false)] out string? refusal)
     {
-        if (Interlocked.Exchange(ref _watching, 1) == 0)
+        if (!RuntimeLibrary.TryGetRules(out _, out refusal))
+        {
+            return false;
+        }
+
+        if (!Interlocked.Exchange(ref s_watching, true))
         {
             Open().WatchUnhandled();
         }
+
+        return true;
     }
 
     /// <summary>What a cmdlet was invoked with, as properties: every bound

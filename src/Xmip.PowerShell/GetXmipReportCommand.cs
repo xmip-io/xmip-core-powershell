@@ -1,6 +1,4 @@
-using System.Collections;
 using System.Management.Automation;
-using System.Management.Automation.Language;
 using System.Reflection;
 using Xmip.Abi.Operate;
 using Xmip.Operate;
@@ -52,8 +50,9 @@ namespace Xmip.PowerShell;
 /// opened.</para>
 /// </example>
 /// <example>
-/// <code>Get-XmipReport -Name Regulation -Configuration cluster.xmip -Node &lt;node&gt; `
-///     -Parameter GDPR</code>
+/// <code>
+/// Get-XmipReport -Name Regulation -Configuration cluster.xmip -Node &lt;node&gt; -Parameter GDPR
+/// </code>
 /// <para>The Regulation Report for GDPR, its Quest probing the node's slice
 /// of cluster.xmip and changing nothing.</para>
 /// </example>
@@ -67,7 +66,7 @@ public sealed class GetXmipReportCommand : XmipCommand
 
     // This surface's cmdlet for each reader of the header a quick Report
     // names: the one place a quick entry is opened.
-    private static readonly Dictionary<string, string> Presenting = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, string> s_presenting = new(StringComparer.Ordinal)
     {
         [OperateAbi.AuditReadEntrypoint] = Named<GetXmipAuditCommand>(),
         [OperateAbi.DeadMessagesEntrypoint] = Named<GetXmipDeadMessageCommand>(),
@@ -147,64 +146,85 @@ public sealed class GetXmipReportCommand : XmipCommand
     /// <inheritdoc />
     protected override void Begin()
     {
-        string? library = string.IsNullOrWhiteSpace(Library)
-            ? null
-            : GetUnresolvedProviderPathFromPSPath(Library);
-        _ = ModuleSurface.Runtime(library);
-
-        try
-        {
-            _reports = RuntimeLibrary.Rules.Reports;
-        }
-        catch (InvalidOperationException unloaded)
-        {
-            Stop(new ErrorRecord(
-                unloaded, "XmipRuntimeUnloadable", ErrorCategory.ResourceUnavailable, Library));
-        }
+        _reports = Runtime(Library, static rules => rules.Reports, RuntimeReports.Entrypoints);
     }
 
     /// <inheritdoc />
     protected override void Process()
     {
-        try
+        // Loaded in Begin, or the pipeline ended there.
+        if (_reports is not { } reports)
         {
-            if (ParameterSetName == OpenSet)
+            return;
+        }
+
+        string? refusal;
+
+        if (ParameterSetName == OpenSet)
+        {
+            if (!TryReadPublication(out string? publication))
             {
-                ReportProbe probe = new(
-                    Name ?? string.Empty, GetUnresolvedProviderPathFromPSPath(Configuration))
-                {
-                    Parameter = Parameter,
-                    Row = Row,
-                    Node = Node,
-                    Publication = Publication is null
-                        ? null
-                        : File.ReadAllText(GetUnresolvedProviderPathFromPSPath(Publication)),
-                };
-                ReportProbed probed = ReportCatalog.Open(_reports!, probe, ModuleAudit.Open());
-                WriteObject(Row is null ? probed : probed.Full);
                 return;
             }
 
-            ReportListing listing = Name is null
-                ? ReportCatalog.List(_reports!, ModuleAudit.Open())
-                : ReportCatalog.Named(_reports!, ModuleAudit.Open(), Name);
+            ReportProbe probe = new(
+                Name ?? string.Empty, GetUnresolvedProviderPathFromPSPath(Configuration))
+            {
+                Parameter = Parameter,
+                Row = Row,
+                Node = Node,
+                Publication = publication,
+            };
 
+            if (ReportCatalog.TryOpen(
+                reports, probe, ModuleAudit.Open(), out ReportProbed? probed, out refusal))
+            {
+                WriteObject(Row is null ? probed : probed.Full);
+                return;
+            }
+        }
+        else if (Name is null
+            ? ReportCatalog.TryList(
+                reports, ModuleAudit.Open(), out ReportListing? listing, out refusal)
+            : ReportCatalog.TryNamed(reports, ModuleAudit.Open(), Name, out listing, out refusal))
+        {
             if (listing.Unread is { } unread)
             {
                 WriteWarning(unread);
             }
 
             WriteObject(listing.Entries.Select(Presented), enumerateCollection: true);
+            return;
         }
-        catch (InvalidOperationException refused)
+
+        Refuse(new ErrorRecord(
+            new InvalidOperationException(refusal),
+            "XmipReportRefused",
+            ErrorCategory.InvalidArgument,
+            Name));
+    }
+
+    // The publication -Publication names, read whole, or null where none is
+    // named; false, its refusal written, where it could not be read.
+    private bool TryReadPublication(out string? publication)
+    {
+        publication = null;
+
+        if (Publication is null)
         {
-            Refuse(new ErrorRecord(
-                refused, "XmipReportRefused", ErrorCategory.InvalidArgument, Name));
+            return true;
+        }
+
+        try
+        {
+            publication = File.ReadAllText(GetUnresolvedProviderPathFromPSPath(Publication));
+            return true;
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {
             Refuse(new ErrorRecord(
                 unread, "XmipPublicationUnread", ErrorCategory.ReadError, Publication));
+            return false;
         }
     }
 
@@ -214,7 +234,7 @@ public sealed class GetXmipReportCommand : XmipCommand
     {
         PSObject shown = PSObject.AsPSObject(entry);
         string? presenting = entry.ReadBy is { } reader
-            ? Presenting.GetValueOrDefault(reader)
+            ? s_presenting.GetValueOrDefault(reader)
             : null;
 
         shown.Properties.Add(new PSNoteProperty("PresentedBy", presenting));
@@ -228,53 +248,5 @@ public sealed class GetXmipReportCommand : XmipCommand
             ?? throw new InvalidOperationException($"{typeof(T).Name} is no cmdlet");
 
         return $"{named.VerbName}-{named.NounName}";
-    }
-}
-
-/// <summary>
-/// What Tab offers for <c>-Name</c> and <c>-Parameter</c>: the names the
-/// runtime lists, and the choices of the Report <c>-Name</c> names — each
-/// Report's where none is named — so no word list is kept here. Nothing when
-/// the runtime cannot answer.
-/// </summary>
-public sealed class ReportWords : IArgumentCompleter
-{
-    /// <inheritdoc />
-    public IEnumerable<CompletionResult> CompleteArgument(
-        string commandName,
-        string parameterName,
-        string wordToComplete,
-        CommandAst commandAst,
-        IDictionary fakeBoundParameters)
-    {
-        IEnumerable<string> words;
-
-        try
-        {
-            object? named = fakeBoundParameters?["Name"];
-            ReportListing listing = parameterName == "Parameter" && named is string name
-                ? ReportCatalog.Named(ModuleAudit.Open(), name)
-                : ReportCatalog.List(ModuleAudit.Open());
-
-            words = parameterName == "Parameter"
-                ? listing.Entries
-                    .SelectMany(entry => entry.Parameter?.Choices ?? [])
-                    .Distinct(StringComparer.Ordinal)
-                : listing.Entries.Select(entry => entry.Name);
-        }
-        catch (InvalidOperationException)
-        {
-            words = [];
-        }
-
-        string typed = (wordToComplete ?? string.Empty).Trim('\'', '"');
-
-        return words
-            .Where(word => word.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
-            .Select(word => new CompletionResult(
-                word.Contains(' ', StringComparison.Ordinal) ? $"'{word}'" : word,
-                word,
-                CompletionResultType.ParameterValue,
-                word));
     }
 }

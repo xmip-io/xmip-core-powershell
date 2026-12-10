@@ -1,6 +1,5 @@
 using System.Management.Automation;
 using Xmip.Operate;
-using Xmip.Surface;
 
 namespace Xmip.PowerShell;
 
@@ -21,31 +20,27 @@ public abstract class CertificateCommand : XmipCommand
     [Parameter]
     public string? Library { get; set; }
 
-    /// <summary>The runtime's certificate exports.</summary>
-    protected RuntimeCertificates Certificates
-    {
-        get => field ?? throw new InvalidOperationException("The runtime is not loaded.");
-        private set;
-    }
+    // Loaded in Begin, or the pipeline ended there.
+    private RuntimeCertificates? _certificates;
 
     /// <inheritdoc />
     protected override void Begin()
     {
-        string? library = string.IsNullOrWhiteSpace(Library)
-            ? null
-            : GetUnresolvedProviderPathFromPSPath(Library);
-        _ = ModuleSurface.Runtime(library);
+        _certificates = Runtime(Library).Certificates;
+    }
 
-        try
+    /// <inheritdoc />
+    protected sealed override void Process()
+    {
+        if (_certificates is { } certificates)
         {
-            Certificates = RuntimeLibrary.Rules.Certificates;
-        }
-        catch (InvalidOperationException unloaded)
-        {
-            Stop(new ErrorRecord(
-                unloaded, "XmipRuntimeUnloadable", ErrorCategory.ResourceUnavailable, Library));
+            Process(certificates);
         }
     }
+
+    /// <summary>What <c>ProcessRecord</c> does, with the runtime's
+    /// certificate exports.</summary>
+    protected abstract void Process(RuntimeCertificates certificates);
 
     /// <summary>
     /// The act <paramref name="action"/> on <paramref name="target"/>, where
@@ -66,20 +61,13 @@ public abstract class CertificateCommand : XmipCommand
 
         Acting(target);
 
-        try
-        {
-            (bool ok, string refused, object answer, string result) = act();
-            Answer(ok, refused, answer, target);
+        // A refusal, the remote build's among them, is an answer in words.
+        (bool ok, string refused, object answer, string result) = act();
+        Answer(ok, refused, answer, target);
 
-            if (ok)
-            {
-                Acted(target, result);
-            }
-        }
-        catch (InvalidOperationException remote)
+        if (ok)
         {
-            Refuse(new ErrorRecord(
-                remote, "XmipCertificateRefused", ErrorCategory.InvalidOperation, target));
+            Acted(target, result);
         }
     }
 

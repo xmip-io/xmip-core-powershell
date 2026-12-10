@@ -74,31 +74,24 @@ public sealed class GetXmipDatabaseScriptCommand : XmipCommand
     /// <inheritdoc />
     protected override void Begin()
     {
-        string? library = string.IsNullOrWhiteSpace(Library)
-            ? null
-            : GetUnresolvedProviderPathFromPSPath(Library);
-        _ = ModuleSurface.Runtime(library);
-
-        try
-        {
-            _databases = RuntimeLibrary.Rules.Databases;
-        }
-        catch (InvalidOperationException unloaded)
-        {
-            Stop(new ErrorRecord(
-                unloaded, "XmipRuntimeUnloadable", ErrorCategory.ResourceUnavailable, Library));
-        }
+        _databases = Runtime(
+            Library, static rules => rules.Databases, RuntimeDatabases.Entrypoints);
     }
 
     /// <inheritdoc />
     protected override void Process()
     {
-        DatabaseUpgrade upgrade = _databases!.Upgrade(Server, From, To);
+        // Loaded in Begin, or the pipeline ended there.
+        if (_databases is not { } databases)
+        {
+            return;
+        }
 
-        if (!upgrade.Ok)
+        if (!databases.TryUpgrade(
+            Server, From, To, out DatabaseUpgrade? upgrade, out string? refusal))
         {
             Refuse(new ErrorRecord(
-                new InvalidOperationException(upgrade.Refused),
+                new InvalidOperationException(refusal),
                 "XmipDatabaseUpgradeRefused",
                 ErrorCategory.InvalidArgument,
                 Server));
@@ -115,7 +108,7 @@ public sealed class GetXmipDatabaseScriptCommand : XmipCommand
                 return;
             }
 
-            if (DatabaseScripts.Write(upgrade, folder, out string refused) is null)
+            if (!DatabaseScripts.TryWrite(upgrade, folder, out _, out string? refused))
             {
                 Refuse(new ErrorRecord(
                     new IOException(refused),

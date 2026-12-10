@@ -21,15 +21,15 @@ namespace Xmip.PowerShell;
 /// object.
 /// </remarks>
 /// <example>
-/// <code>Get-XmipSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>Get-XmipSubscription -Local xmip-&lt;cluster&gt;-&lt;node&gt; -Location (
+///     'xmip:///&lt;cluster&gt;/node/&lt;node&gt;')</code>
 /// <para>Every Subscription the node routes by, with its filter and where
 /// it leads.</para>
 /// </example>
 /// <example>
-/// <code>Get-XmipSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; -Name edi `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt; |
-///     Invoke-XmipAction -Action Pause -Who alice -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>$local = @{ Local = 'xmip-&lt;cluster&gt;-&lt;node&gt;' }
+/// Get-XmipSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; -Name edi @local |
+///     Invoke-XmipAction -Action Pause -Who alice @local</code>
 /// <para>Pauses the Subscription edi on the node: it holds what it matches and
 /// picks nothing up until it is resumed.</para>
 /// </example>
@@ -93,18 +93,15 @@ public sealed class GetXmipSubscriptionCommand : XmipSurfaceCommand
     }
 
     /// <inheritdoc />
-    protected override void Process()
+    protected override void Process(IOperatorSurface surface)
     {
-        IReadOnlyList<SubscriptionRecord> chosen;
-
-        try
-        {
-            chosen = Query().Apply(Surface.Subscriptions().Subscriptions);
-        }
-        catch (ArgumentException refused)
+        if (!Query().TryApply(
+            surface.Subscriptions().Subscriptions,
+            out IReadOnlyList<SubscriptionRecord>? chosen,
+            out string? refusal))
         {
             Stop(new ErrorRecord(
-                new ArgumentException(English.Refusal(refused)),
+                new ArgumentException(refusal),
                 "XmipSubscriptionQueryRefused",
                 ErrorCategory.InvalidArgument,
                 Query()));
@@ -116,27 +113,5 @@ public sealed class GetXmipSubscriptionCommand : XmipSurfaceCommand
         {
             WriteObject(entry);
         }
-    }
-}
-
-/// <summary>What Tab offers for <c>-Sort</c>: the columns
-/// <see cref="SubscriptionQuery"/> orders by, so no word list is kept
-/// here.</summary>
-public sealed class SubscriptionColumns : IArgumentCompleter
-{
-    /// <inheritdoc />
-    public IEnumerable<CompletionResult> CompleteArgument(
-        string commandName,
-        string parameterName,
-        string wordToComplete,
-        System.Management.Automation.Language.CommandAst commandAst,
-        System.Collections.IDictionary fakeBoundParameters)
-    {
-        string typed = (wordToComplete ?? string.Empty).Trim('\'', '"');
-
-        return SubscriptionQuery.Columns
-            .Where(column => column.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
-            .Select(column => new CompletionResult(
-                column, column, CompletionResultType.ParameterValue, column));
     }
 }

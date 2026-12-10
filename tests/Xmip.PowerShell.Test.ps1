@@ -179,6 +179,25 @@ Describe 'The module loads and exports what it says' {
         $script:Declared.PowerShellVersion | Should -Be '7.7.0'
         $script:Declared.CompatiblePSEditions | Should -Contain 'Core'
     }
+
+    It 'refuses the import where no runtime library loads, naming the one looked for' {
+        # Open problem 621, 2026-12-09: with none, the import failed reading
+        # powershell.toml, a file that is there and well formed. A process of
+        # its own, since this one loaded its library at its own import.
+        [string] $missing = Join-Path -Path $TestDrive -ChildPath 'no-such-runtime-library'
+        [string] $manifest = Join-Path -Path $script:Output -ChildPath 'Xmip.PowerShell.psd1'
+        [string] $command = @"
+`$env:XMIP_RUNTIME_LIBRARY = '$missing'
+try { Import-Module -Name '$manifest' -ErrorAction Stop; 'imported' }
+catch { `$_.Exception.Message }
+"@
+        [string] $shell = [Environment]::ProcessPath
+        [string] $said = -join @(& $shell -NoProfile -NonInteractive -Command $command 2>&1)
+
+        $said | Should -BeLike "*no runtime library at $missing*"
+        $said | Should -BeLike '*Build-XmipRuntimeLibrary*'
+        $said | Should -Not -BeLike '*powershell.toml*'
+    }
 }
 
 Describe 'The prompt reads its surface from the document beside the module' {
@@ -231,8 +250,8 @@ Describe 'The prompt reads its surface from the document beside the module' {
 
         [Xmip.Surface.SnapshotOperator]::new($fixture).Health('xmip:///').Count | Should -Be 5
         $shipped = [Xmip.Surface.TomlDocument]::Read($document)
-        [Xmip.Surface.SurfaceChoice]::IsChosen($shipped) |
-            Should -BeTrue -Because 'the shipped document follows a roll'
+        $shipped['Xmip:Surface'] |
+            Should -Be 'snapshot' -Because 'the shipped document follows a roll'
         $shipped['Xmip:Snapshot'] | Should -BeLike '*?-snapshot.xmip'
     }
 
@@ -718,13 +737,15 @@ Describe 'The cmdlets read the surface xmip reads' {
         [string] $reason = ''
         # The account this test runs as, as the runtime's gate names it,
         # listed an Observer: a caller no list names reads nothing.
-        $me = [Xmip.Surface.RuntimeLibrary]::Rules.SecurityRoles.Process([ref] $reason)
-        $me | Should -Not -BeNullOrEmpty -Because $reason
+        $me = $null
+        [Xmip.Surface.RuntimeLibrary]::Rules.SecurityRoles.TryProcess([ref] $me, [ref] $reason) |
+            Should -BeTrue -Because $reason
         [string[]] $observers = @($me.Name)
         $me.Dispose()
-        $served = [Xmip.Surface.RuntimeLibrary]::Rules.Remotes.ServeLocal(
-            $endpoint, $observers, [string[]] @(), [string[]] @(), 'pester-local', [ref] $reason)
-        $served | Should -Not -BeNullOrEmpty -Because $reason
+        $served = $null
+        [Xmip.Surface.RuntimeLibrary]::Rules.Remotes.TryServeLocal(
+            $endpoint, $observers, [string[]] @(), [string[]] @(), 'pester-local',
+            [ref] $served, [ref] $reason) | Should -BeTrue -Because $reason
         try {
             $served.Post([System.IO.File]::ReadAllText($script:Fixture))
             [object[]] $records = @(Get-XmipHealth -Local $endpoint -Scope 'xmip:///')
@@ -745,13 +766,15 @@ Describe 'The cmdlets read the surface xmip reads' {
         # Short, as the local endpoint above.
         [string] $endpoint = "xmip-pester-gathered-$([guid]::NewGuid().ToString('n').Substring(0, 8))"
         [string] $reason = ''
-        $me = [Xmip.Surface.RuntimeLibrary]::Rules.SecurityRoles.Process([ref] $reason)
-        $me | Should -Not -BeNullOrEmpty -Because $reason
+        $me = $null
+        [Xmip.Surface.RuntimeLibrary]::Rules.SecurityRoles.TryProcess([ref] $me, [ref] $reason) |
+            Should -BeTrue -Because $reason
         [string[]] $observers = @($me.Name)
         $me.Dispose()
-        $served = [Xmip.Surface.RuntimeLibrary]::Rules.Remotes.ServeLocal(
-            $endpoint, $observers, [string[]] @(), [string[]] @(), 'pester-gathered', [ref] $reason)
-        $served | Should -Not -BeNullOrEmpty -Because $reason
+        $served = $null
+        [Xmip.Surface.RuntimeLibrary]::Rules.Remotes.TryServeLocal(
+            $endpoint, $observers, [string[]] @(), [string[]] @(), 'pester-gathered',
+            [ref] $served, [ref] $reason) | Should -BeTrue -Because $reason
         [string] $name = $script:Cluster.Name
         [string] $words = "$name, gathered by a monitoring node: 2 of 2 nodes reached"
         [string] $reached = @(
@@ -1451,16 +1474,16 @@ Describe 'Get-XmipSubscription lists the Subscriptions, which Invoke-XmipAction 
         $declined.TargetObject.Target | Should -Be 'flat'
     }
 
-    It 'greys a Pause of a paused Subscription, said why, and asks nothing' {
-        $greyed = {
+    It 'grays a Pause of a paused Subscription, said why, and asks nothing' {
+        $grayed = {
             Get-XmipSubscription -Snapshot $script:Published -Name 'edi' |
                 Invoke-XmipAction -Snapshot $script:Published -Action 'Pause' -WhatIf `
                     -ErrorAction Stop -WarningAction SilentlyContinue
             } | Should -Throw -PassThru
 
-            $greyed.FullyQualifiedErrorId | Should -BeLike 'XmipActionGreyed*'
-            $greyed.Exception.Message | Should -Not -BeNullOrEmpty
-            $greyed.TargetObject.Target | Should -Be 'edi'
+            $grayed.FullyQualifiedErrorId | Should -BeLike 'XmipActionGrayed*'
+            $grayed.Exception.Message | Should -Not -BeNullOrEmpty
+            $grayed.TargetObject.Target | Should -Be 'edi'
         }
     }
 

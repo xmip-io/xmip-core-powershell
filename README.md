@@ -98,7 +98,10 @@ acted on, is the table *What each source answers* in
 
 `-Library` names the runtime library a cmdlet calls the runtime through,
 else `XMIP_RUNTIME_LIBRARY`, else the library beside the module; it chooses
-no surface. A `-Scope` may be a wildcard over the scopes that exist,
+no surface. The module reads its own document and audits through that
+library, so an import with none, neither in the variable nor beside the
+module, is refused in words that name the library looked for and
+`Build-XmipRuntimeLibrary`, which makes it. A `-Scope` may be a wildcard over the scopes that exist,
 `Get-XmipHealth -Scope 'xmip:///CL1/node/RX*'`, selected by the runtime's
 one rule: each topmost scope it names is answered in turn and none is
 rolled up with another, and a pattern that names nothing is a
@@ -678,12 +681,11 @@ clause 2).
 ## Verification
 
 `dotnet build`, then `Invoke-Pester -Path ./tests`. The build is the
-estate's C# gate: `Directory.Build.props` and `.editorconfig` are the ones
-the GUI and the template carry — the latest language, every analyzer rule
-at the preview level (`preview-all`; three style rules off in
-`.editorconfig`, each with its reason), warnings as errors, code style
-enforced in the build, documentation generated, packages restored from the
-lock file.
+estate's C# gate: the estate root's `Directory.Build.props` and
+`.globalconfig`, which every .NET project builds with — the latest language,
+every analyzer and style rule (`latest-all`; each rule turned off with its
+reason), warnings as errors, code style enforced in the build, documentation
+generated, packages restored from the lock file.
 
 `tests/Xmip.PowerShell.Test.ps1` holds the PowerShell shape: the manifest
 and the exports agree, every verb is approved, every object a cmdlet emits

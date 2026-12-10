@@ -24,22 +24,23 @@ namespace Xmip.PowerShell;
 /// is replayed, with -WhatIf and -Confirm.
 /// </remarks>
 /// <example>
-/// <code>Get-XmipDeadMessage -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>Get-XmipDeadMessage -Local xmip-&lt;cluster&gt;-&lt;node&gt; -Location (
+///     'xmip:///&lt;cluster&gt;/node/&lt;node&gt;')</code>
 /// <para>Every Message the node's Dead Message Queue keeps, oldest first,
 /// asked of the node on this machine at that local endpoint.</para>
 /// </example>
 /// <example>
-/// <code>Get-XmipDeadMessage -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
-///     -Message 0199c3d2-5e7a-7b10-8f3e-2a6b9c4d1e05 `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>$at = @{ Location = 'xmip:///&lt;cluster&gt;/node/&lt;node&gt;' }
+/// $local = @{ Local = 'xmip-&lt;cluster&gt;-&lt;node&gt;' }
+/// Get-XmipDeadMessage @at @local -Message 0199c3d2-5e7a-7b10-8f3e-2a6b9c4d1e05</code>
 /// <para>That Message opened: its gate verdicts, its promoted properties and
 /// why each Subscription declined it.</para>
 /// </example>
 /// <example>
-/// <code>Get-XmipDeadMessage -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
-///     -Message 0199c3d2-5e7a-7b10-8f3e-2a6b9c4d1e05 -Local xmip-&lt;cluster&gt;-&lt;node&gt; |
-///     Invoke-XmipAction -Action Replay -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>$at = @{ Location = 'xmip:///&lt;cluster&gt;/node/&lt;node&gt;' }
+/// $local = @{ Local = 'xmip-&lt;cluster&gt;-&lt;node&gt;' }
+/// Get-XmipDeadMessage @at @local -Message 0199c3d2-5e7a-7b10-8f3e-2a6b9c4d1e05 |
+///     Invoke-XmipAction -Action Replay @local</code>
 /// <para>Once a Subscription is added or fixed, routes the Message again
 /// against the node's Subscriptions of now.</para>
 /// </example>
@@ -103,18 +104,15 @@ public sealed class GetXmipDeadMessageCommand : XmipSurfaceCommand
     }
 
     /// <inheritdoc />
-    protected override void Process()
+    protected override void Process(IOperatorSurface surface)
     {
-        IReadOnlyList<DeadMessageRecord> chosen;
-
-        try
-        {
-            chosen = Query().Apply(Surface.DeadMessages().DeadMessages);
-        }
-        catch (ArgumentException refused)
+        if (!Query().TryApply(
+            surface.DeadMessages().DeadMessages,
+            out IReadOnlyList<DeadMessageRecord>? chosen,
+            out string? refusal))
         {
             Stop(new ErrorRecord(
-                new ArgumentException(English.Refusal(refused)),
+                new ArgumentException(refusal),
                 "XmipDeadMessageQueryRefused",
                 ErrorCategory.InvalidArgument,
                 Query()));
@@ -136,27 +134,5 @@ public sealed class GetXmipDeadMessageCommand : XmipSurfaceCommand
                 WriteObject(entry);
             }
         }
-    }
-}
-
-/// <summary>What Tab offers for <c>-Sort</c>: the columns
-/// <see cref="DeadMessageQuery"/> orders by, so no word list is kept
-/// here.</summary>
-public sealed class DeadMessageColumns : IArgumentCompleter
-{
-    /// <inheritdoc />
-    public IEnumerable<CompletionResult> CompleteArgument(
-        string commandName,
-        string parameterName,
-        string wordToComplete,
-        System.Management.Automation.Language.CommandAst commandAst,
-        System.Collections.IDictionary fakeBoundParameters)
-    {
-        string typed = (wordToComplete ?? string.Empty).Trim('\'', '"');
-
-        return DeadMessageQuery.Columns
-            .Where(column => column.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
-            .Select(column => new CompletionResult(
-                column, column, CompletionResultType.ParameterValue, column));
     }
 }
