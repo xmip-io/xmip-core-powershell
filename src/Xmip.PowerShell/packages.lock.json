@@ -569,11 +569,6 @@
           "System.Windows.Extensions": "11.0.0"
         }
       },
-      "System.Net.Http.WinHttpHandler": {
-        "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "Szu9U+ADdDWalHutSwgwH3FppfxLUByD7oIdnO87IYd1JzPdzabZEAhdBQdXTwYCwwGK0K2DCVZ4uzyWRmLUIA=="
-      },
       "System.Reflection.Context": {
         "type": "Transitive",
         "resolved": "11.0.0",
@@ -707,6 +702,12 @@
           "Microsoft.Extensions.Configuration": "11.0.0",
           "Microsoft.Extensions.FileProviders.Physical": "11.0.0"
         }
+      },
+      "System.Net.Http.WinHttpHandler": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "gCJ9hPAjn6V0XJhHaBmik+t95qwcSH6RYi4BiZR/mEbleiuuS8KKVYUo+8w6LHxJtnaa+N7gDJrsGUXVCrSXJQ=="
       }
     }
   }
