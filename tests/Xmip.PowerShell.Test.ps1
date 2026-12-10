@@ -145,8 +145,11 @@ Describe 'The module loads and exports what it says' {
             $synopsis | Should -Not -BeLike "$name *" -Because "$name has a synopsis"
             ($help.description | Out-String).Trim() | Should -Not -BeNullOrEmpty -Because $name
             @($help.examples.example).Count | Should -BeGreaterThan 0 -Because $name
+            # It begins the example or a stage of its pipeline: Invoke-XmipAction
+            # acts on what a Get- cmdlet found and piped to it.
+            [string] $runs = "(^|\|)\s*$([regex]::Escape($name))\b"
             [string] $code = @($help.examples.example)[0].code
-            $code | Should -BeLike "$name*" -Because "$name's first example runs it"
+            $code | Should -MatchExactly $runs -Because "$name's first example runs it"
 
             # A cmdlet that takes none, Get-XmipAbi, has no parameter list.
             $listed = $help.parameters.PSObject.Properties['parameter']
