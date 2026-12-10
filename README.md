@@ -361,8 +361,7 @@ Report (ADR-0072, amendment 2026-11-10).
 ```powershell
 Get-XmipReport -Name <name>
 Get-XmipReport -Name <name> -Configuration <path> -Node <node> -Parameter <choice> -Row <name>
-Get-XmipReport -Name Firewall -Configuration <path> -Node <node> -Publication <path>
-Get-XmipReport -Name Proxy -Configuration <path> -Node <node>
+Get-XmipReport -Name 'Firewall & Proxy' -Configuration <path> -Node <node> -Publication <path>
 ```
 
 The first emits a `ReportEntry` for every Report, Xmip's own and every one a
@@ -380,19 +379,20 @@ a Quest, and changes nothing (amendment 2026-12-09). It emits the
 per state, its `Row` and `Detail`, what a row and its detail are called,
 and `Rows`, a `ReportRow` per item — or with `-Row` that row in full, a
 `ReportFull`, with what is behind it and the actions that close it. The
-Firewall Report takes no `-Parameter`: the third emits a row per crossing
-every node of the cluster's file makes — open, closed or not declared by
-the firewall the file names beside it, and how often Xmip attempted it, how
-often it was refused and when last, counted from the publication
-`-Publication` names, a node's own or its cluster's gathered one, read and
-handed to the runtime as its text. Without a publication nothing is
-counted; every other Report ignores one; a file that cannot be read is
-refused, `XmipPublicationUnread`. The fourth, the Proxy Report, takes no
-`-Parameter` either: the same crossings, each reached or accepted within
-the proxy settings — the file the cluster's file names in
+Firewall & Proxy Report takes no `-Parameter` and says what is blocked and
+why: the third emits a row per crossing every node of the cluster's file
+makes or accepts — open or blocked, by the firewall the file names beside
+it, by the proxy settings — the file the cluster's file names in
 `[environment] proxy`, standing in for the infrastructure's, and each
-node's own `[proxy]` — and each one through a proxy probed through it, an
-inspecting proxy's certificate flagged (ADR-0079). Tab offers the names,
+node's own `[proxy]` — or by both, its cause the firewall's word beside
+the proxy's (ADR-0072, amendment 2026-12-10; ADR-0079) — and how often
+Xmip attempted it, how often it was refused and when last, counted from
+the publication `-Publication` names, a node's own or its cluster's
+gathered one, read and handed to the runtime as its text. Without a
+publication nothing is counted; every other Report ignores one; a file
+that cannot be read is refused, `XmipPublicationUnread`. A crossing opened
+in full with `-Row` that goes through a proxy is probed through it, an
+inspecting proxy's certificate flagged. Tab offers the names,
 the choices and the rows from the runtime's answer, quoting one that holds
 a space. The Regulation Report's choices are the regulations, each a
 module of its own (ADR-0072, amendments 2026-12-08 and 2026-12-09):

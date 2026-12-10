@@ -33,16 +33,17 @@ namespace Xmip.PowerShell;
 /// <see cref="ReportProbed"/>, its Done read or probed, its Tally the
 /// <see cref="ReportCount"/> objects and its Rows the
 /// <see cref="ReportRow"/> objects, or with -Row the
-/// <see cref="ReportFull"/> row in full. The Firewall Report takes no
-/// -Parameter: a row per crossing every node of the cluster's file makes,
-/// inbound and outbound, open, closed or not declared by the firewall the
-/// file names beside it, and how often Xmip attempted it, how often it was
-/// refused and when last, counted from the publication -Publication names
-/// (ADR-0072, amendment 2026-12-08). The Proxy Report takes no -Parameter
-/// either: the same crossings, each reached or accepted within the proxy
-/// settings the file names beside it and each node's own [proxy], and each
-/// one through a proxy probed through it, an inspecting proxy's certificate
-/// flagged (ADR-0079).
+/// <see cref="ReportFull"/> row in full. The Firewall &amp; Proxy Report
+/// takes no -Parameter and says what is blocked and why: a row per crossing
+/// every node of the cluster's file makes or accepts, inbound and outbound,
+/// open or blocked, by the firewall the file names beside it, by the proxy
+/// settings it names beside it and each node's own [proxy], or by both, its
+/// cause the firewall's word beside the proxy's; and how often Xmip
+/// attempted it, how often it was refused and when last, counted from the
+/// publication -Publication names (ADR-0072, amendments 2026-12-08 and
+/// 2026-12-10). A crossing opened in full with -Row that goes through a
+/// proxy is probed through it, an inspecting proxy's certificate flagged
+/// (ADR-0079).
 /// </remarks>
 /// <example>
 /// <code>Get-XmipReport</code>
@@ -107,8 +108,8 @@ public sealed class GetXmipReportCommand : XmipCommand
     /// Intelligence Law, Yarovaya Law, Assistance and Access Act, IT Act,
     /// NIS2, DORA, eIDAS, EHDS, EUCI, Säkerhetsskyddslagen, KSF and
     /// Bokföringslagen, or one a module adds. Tab offers them, quoting a name
-    /// that holds a space. A Report that takes none, the Firewall Report or
-    /// the Proxy Report, is opened without it.</para>
+    /// that holds a space. A Report that takes none, the Firewall &amp; Proxy
+    /// Report, is opened without it.</para>
     /// </summary>
     [Parameter(ParameterSetName = OpenSet)]
     [ArgumentCompleter(typeof(ReportWords))]
@@ -125,7 +126,7 @@ public sealed class GetXmipReportCommand : XmipCommand
 
     /// <summary>
     /// <para type="description">A publication, by its path — a node's own or
-    /// its cluster's gathered one: the Firewall Report counts from it how
+    /// its cluster's gathered one: the Firewall &amp; Proxy Report counts from it how
     /// often Xmip attempted each crossing, how often it was refused and when
     /// last; every other Report ignores it. Without one, nothing is counted.
     /// Read, never changed.</para>

@@ -2260,7 +2260,7 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
     }
 
     It 'opens a Quest that takes no parameter, its rows each named, one in full' {
-        # The Firewall Report's shape: no parameter, a row per crossing.
+        # The Firewall & Proxy Report's shape: no parameter, a row per crossing.
         $parameterless = $script:Reports | Where-Object {
             $_.Kind -eq [Xmip.Abi.Operate.ReportKind]::Quest -and $_.Available -and
             $null -eq $_.Parameter
