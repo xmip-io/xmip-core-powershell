@@ -14,6 +14,11 @@ namespace Xmip.PowerShell;
 /// applied. The verdict is the <see cref="ConfigurationVerdict"/>
 /// <c>xmip validate</c> renders and the desktop decides from.
 /// </remarks>
+/// <example>
+/// <code>Test-XmipNodeConfiguration -Path ./node.xmip</code>
+/// <para>Whether node.xmip would start, and what the runtime refuses in it
+/// where it would not; nothing is started.</para>
+/// </example>
 [Cmdlet(VerbsDiagnostic.Test, "XmipNodeConfiguration")]
 [OutputType(typeof(ConfigurationVerdict))]
 public sealed class TestXmipNodeConfigurationCommand : XmipCommand, IDisposable

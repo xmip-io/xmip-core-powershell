@@ -50,4 +50,29 @@
     <None Update="powershell.toml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The help Get-Help shows: MAML written from the cmdlets' doc comments
+       once the assembly is built, beside it as Xmip.PowerShell.dll-Help.xml,
+       where PowerShell reads a binary module's help. pwsh writes it, the
+       module's own host, reading each cmdlet as PowerShell sees it
+       (build/New-CmdletHelp.ps1). A cmdlet with no synopsis or no example
+       fails the build. -->
+  <PropertyGroup>
+    <CmdletHelpWriter>$(MSBuildThisFileDirectory)../../build/New-CmdletHelp.ps1</CmdletHelpWriter>
+  </PropertyGroup>
+
+  <Target Name="CmdletHelp" AfterTargets="Build"
+          Inputs="$(TargetPath);@(DocFileItem);$(CmdletHelpWriter)"
+          Outputs="$(TargetPath)-Help.xml">
+    <PropertyGroup>
+      <_CmdletHelp>pwsh -NoProfile -NonInteractive -File &quot;$(CmdletHelpWriter)&quot;</_CmdletHelp>
+      <_CmdletHelp>$(_CmdletHelp) -Assembly &quot;$(TargetPath)&quot;</_CmdletHelp>
+      <_CmdletHelp>$(_CmdletHelp) -Documentation &quot;@(DocFileItem->'%(FullPath)')&quot;</_CmdletHelp>
+      <_CmdletHelp>$(_CmdletHelp) -Destination &quot;$(TargetPath)-Help.xml&quot;</_CmdletHelp>
+    </PropertyGroup>
+    <Exec Command="$(_CmdletHelp)" />
+    <ItemGroup>
+      <FileWrites Include="$(TargetPath)-Help.xml" />
+    </ItemGroup>
+  </Target>
+
 </Project>
