@@ -2229,8 +2229,11 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
             Should -Be @([enum]::GetValues([Xmip.Abi.Operate.ReportKind]))
         $script:Reports | ForEach-Object { $_.Words.Name | Should -Not -BeNullOrEmpty }
         $script:Reports | ForEach-Object { $_.Words.Kind | Should -Be $_.Kind }
-        @($script:Reports | Where-Object { -not $_.Available }).Expect |
-            Should -Not -Contain $null
+        # Every Report of Xmip's own is available since the Firewall & Proxy
+        # Report (ADR-0072, amendment 2026-12-10); one not yet available is a
+        # module's, and says what to expect.
+        $script:Reports | Where-Object { -not $_.Available } |
+            ForEach-Object { $_.Expect | Should -Not -BeNullOrEmpty }
     }
 
     It 'names the cmdlet that presents a quick entry, and refuses a name that is none' {
