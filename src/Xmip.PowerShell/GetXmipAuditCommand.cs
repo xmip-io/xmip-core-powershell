@@ -178,21 +178,20 @@ public sealed class GetXmipAuditCommand : XmipCommand
     protected override void Process()
     {
         AuditQuery query = Query();
-        AuditRead read;
+        AuditRead? read;
 
         try
         {
-            read = ModuleAudit.Open().Read(query);
-        }
-        catch (ArgumentException refused)
-        {
-            Stop(new ErrorRecord(
-                new ArgumentException(English.Refusal(refused)),
-                "XmipAuditQueryRefused",
-                ErrorCategory.InvalidArgument,
-                query));
+            if (!ModuleAudit.Open().TryRead(query, out read, out string? refusal))
+            {
+                Stop(new ErrorRecord(
+                    new ArgumentException(refusal),
+                    "XmipAuditQueryRefused",
+                    ErrorCategory.InvalidArgument,
+                    query));
 
-            return;
+                return;
+            }
         }
         catch (Exception unread) when (unread is IOException or InvalidOperationException)
         {

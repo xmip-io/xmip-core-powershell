@@ -22,21 +22,24 @@ public sealed class AuditWords : IArgumentCompleter
         CommandAst commandAst,
         IDictionary fakeBoundParameters)
     {
-        IReadOnlyList<string> words;
+        IReadOnlyList<string> words = [];
 
         try
         {
-            AuditRead read = ModuleAudit.Open().Read(new AuditQuery { Limit = 1 });
-            words = parameterName switch
+            if (ModuleAudit.Open().TryRead(new AuditQuery { Limit = 1 }, out AuditRead? read, out _))
             {
-                "Severity" => read.Severities,
-                "Sort" => read.Columns,
-                _ => read.Actions,
-            };
+                words = parameterName switch
+                {
+                    "Severity" => read.Severities,
+                    "Sort" => read.Columns,
+                    _ => read.Actions,
+                };
+            }
         }
-        catch (Exception unread) when (
-            unread is ArgumentException or IOException or InvalidOperationException)
+        catch (Exception unread) when (unread is IOException or InvalidOperationException)
         {
+            // The file there and unreadable, or no runtime library to read it
+            // with: Tab offers nothing, and the command itself says why.
             words = [];
         }
 
