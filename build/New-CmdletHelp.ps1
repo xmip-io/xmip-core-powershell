@@ -40,9 +40,17 @@
     The MAML file to write: the assembly's file name and -Help.xml, beside it.
 
 .EXAMPLE
-    pwsh -NoProfile -File build/New-CmdletHelp.ps1 -Assembly out/Xmip.PowerShell.dll `
-        -Documentation out/Xmip.PowerShell.xml -Destination out/Xmip.PowerShell.dll-Help.xml
+    $help = @{
+        Assembly      = 'out/Xmip.PowerShell.dll'
+        Documentation = 'out/Xmip.PowerShell.xml'
+        Destination   = 'out/Xmip.PowerShell.dll-Help.xml'
+    }
+    ./build/New-CmdletHelp.ps1 @help
 #>
+using namespace System.Collections.Generic
+using namespace System.Management.Automation
+using namespace System.Xml
+
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
@@ -55,7 +63,7 @@ param(
     [string] $Destination
 )
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 [string] $script:Maml = 'http://schemas.microsoft.com/maml/2004/10'
@@ -75,32 +83,32 @@ $ErrorActionPreference = 'Stop'
 # as their words, a <see cref> as the name it ends in, a <paramref> as its
 # name, each <para> a paragraph of its own.
 function ConvertTo-Paragraph {
-    param([System.Xml.XmlNode] $Node)
+    param([XmlNode] $Node)
 
     [System.Text.StringBuilder] $current = [System.Text.StringBuilder]::new()
 
     foreach ($child in @($Node.ChildNodes)) {
-        if ($child.NodeType -ne [System.Xml.XmlNodeType]::Element) {
+        if ($child.NodeType -ne [XmlNodeType]::Element) {
             # Text, and the white space between two elements, which is a space.
-            if ($child -is [System.Xml.XmlCharacterData] -and
-                $child -isnot [System.Xml.XmlComment]) {
-                [void] $current.Append($child.Value)
+            if ($child -is [XmlCharacterData] -and
+                $child -isnot [XmlComment]) {
+                $null = $current.Append($child.Value)
             }
         }
         elseif ($child.LocalName -in 'para', 'list', 'item') {
             ConvertFrom-Said -Text $current.ToString()
-            [void] $current.Clear()
+            $null = $current.Clear()
             ConvertTo-Paragraph -Node $child
         }
         elseif ($child.LocalName -in 'see', 'seealso') {
             [string] $named = $child.GetAttribute('cref') -replace '^.*[.:]', ''
-            [void] $current.Append(($child.InnerText ? $child.InnerText : $named))
+            $null = $current.Append(($child.InnerText ? $child.InnerText : $named))
         }
         elseif ($child.LocalName -in 'paramref', 'typeparamref') {
-            [void] $current.Append($child.GetAttribute('name'))
+            $null = $current.Append($child.GetAttribute('name'))
         }
         else {
-            [void] $current.Append($child.InnerText)
+            $null = $current.Append($child.InnerText)
         }
     }
 
@@ -126,7 +134,7 @@ function Get-DocumentationName {
 }
 
 function Write-Text {
-    param([System.Xml.XmlWriter] $Writer, [string] $Prefix, [string] $Name, [string] $Text)
+    param([XmlWriter] $Writer, [string] $Prefix, [string] $Name, [string] $Text)
 
     [string] $space = switch ($Prefix) {
         'maml' { $script:Maml }
@@ -137,7 +145,7 @@ function Write-Text {
 }
 
 function Write-Description {
-    param([System.Xml.XmlWriter] $Writer, [string[]] $Paragraph)
+    param([XmlWriter] $Writer, [string[]] $Paragraph)
 
     $Writer.WriteStartElement('maml', 'description', $script:Maml)
     foreach ($said in $Paragraph) {
@@ -148,7 +156,7 @@ function Write-Description {
 
 # How a parameter takes the pipeline in any set it is in, in MAML's words.
 function Get-PipelineInput {
-    param([System.Management.Automation.CommandParameterInfo[]] $Seen)
+    param([CommandParameterInfo[]] $Seen)
 
     [string[]] $how = @(
         if (@($Seen | Where-Object ValueFromPipeline).Count -gt 0) { 'ByValue' }
@@ -170,18 +178,18 @@ function ConvertTo-Lower {
 # its text and its value's type even where it is a switch.
 function Write-Parameter {
     param(
-        [System.Xml.XmlWriter] $Writer,
-        [System.Management.Automation.CmdletInfo] $Cmdlet,
-        [System.Management.Automation.CommandParameterInfo[]] $Seen,
+        [XmlWriter] $Writer,
+        [CmdletInfo] $Cmdlet,
+        [CommandParameterInfo[]] $Seen,
         [string[]] $Paragraph
     )
 
     $one = $Seen[0]
     [type] $type = [Nullable]::GetUnderlyingType($one.ParameterType) ?? $one.ParameterType
-    [bool] $switch = $type -eq [System.Management.Automation.SwitchParameter]
+    [bool] $switch = $type -eq [SwitchParameter]
     $property = $Cmdlet.ImplementingType.GetProperty($one.Name)
     [bool] $globbing = $null -ne $property -and
-    $property.IsDefined([System.Management.Automation.SupportsWildcardsAttribute], $true)
+    $property.IsDefined([SupportsWildcardsAttribute], $true)
     [int[]] $positions = @($Seen | Where-Object Position -GE 0 | ForEach-Object Position)
     [string[]] $aliases = @($one.Aliases)
     # Required where every set it is in requires it; each syntax line says
@@ -217,21 +225,23 @@ function Write-Parameter {
 
 # A parameter's text: its own doc comment, else what PowerShell adds.
 function Get-ParameterText {
-    param([System.Management.Automation.CmdletInfo] $Cmdlet, [string] $Name)
+    param([CmdletInfo] $Cmdlet, [string] $Name)
 
     $property = $Cmdlet.ImplementingType.GetProperty($Name)
 
     if ($null -eq $property) {
         if (-not $script:Added.ContainsKey($Name)) {
-            throw "$($Cmdlet.Name) -$Name has no text: PowerShell adds it and nothing says it."
+            throw [System.InvalidOperationException]::new(
+                "$($Cmdlet.Name) -$Name has no text: PowerShell adds it and nothing says it.")
         }
         return $script:Added[$Name]
     }
 
     [string] $documented = "P:$(Get-DocumentationName -Type $property.DeclaringType).$Name"
     $member = $script:Members[$documented]
-    if ($null -eq $member -or $null -eq $member['summary']) {
-        throw "$($Cmdlet.Name) -$Name has no text: $documented has no summary."
+    if ($null -eq ${member}?['summary']) {
+        throw [System.IO.InvalidDataException]::new(
+            "$($Cmdlet.Name) -$Name has no text: $documented has no summary.")
     }
 
     $described = $member['summary'].SelectSingleNode("para[@type='description']")
@@ -241,10 +251,9 @@ function Get-ParameterText {
 # The parameters a set shows: every one but the common parameters, the
 # positional first in their order, then the mandatory, then the rest.
 function Get-Shown {
-    param([System.Management.Automation.CommandParameterSetInfo] $Set)
+    param([CommandParameterSetInfo] $Set)
 
-    [System.Collections.Generic.ISet[string]] $common =
-    [System.Management.Automation.Cmdlet]::CommonParameters
+    [ISet[string]] $common = [Cmdlet]::CommonParameters
 
     $Set.Parameters |
         Where-Object { -not $common.Contains($_.Name) } |
@@ -255,7 +264,7 @@ function Get-Shown {
 }
 
 function Write-Example {
-    param([System.Xml.XmlWriter] $Writer, [System.Xml.XmlNode] $Example, [int] $Number)
+    param([XmlWriter] $Writer, [XmlNode] $Example, [int] $Number)
 
     # A command over several lines, each continued with a backtick, its
     # lines after the first indented as PowerShell's own help shows them.
@@ -278,19 +287,19 @@ function Write-Example {
 }
 
 function Write-Cmdlet {
-    param([System.Xml.XmlWriter] $Writer, [System.Management.Automation.CmdletInfo] $Cmdlet)
+    param([XmlWriter] $Writer, [CmdletInfo] $Cmdlet)
 
     [string] $documented = "T:$(Get-DocumentationName -Type $Cmdlet.ImplementingType)"
     $member = $script:Members[$documented]
-    $synopsis = if ($null -ne $member -and $null -ne $member['summary']) {
-        $member['summary'].SelectSingleNode("para[@type='synopsis']")
-    }
+    $synopsis = ${member}?['summary']?.SelectSingleNode("para[@type='synopsis']")
     if ($null -eq $synopsis) {
-        throw "$($Cmdlet.Name) has no synopsis: $documented has no <para type=`"synopsis`">."
+        throw [System.IO.InvalidDataException]::new(
+            "$($Cmdlet.Name) has no synopsis: $documented has no <para type=`"synopsis`">.")
     }
-    [System.Xml.XmlNode[]] $examples = @($member.SelectNodes('example'))
+    [XmlNode[]] $examples = @($member.SelectNodes('example'))
     if ($examples.Count -eq 0) {
-        throw "$($Cmdlet.Name) has no example: $documented has no <example>."
+        throw [System.IO.InvalidDataException]::new(
+            "$($Cmdlet.Name) has no example: $documented has no <example>.")
     }
     [string[]] $summary = @(ConvertTo-Paragraph -Node $synopsis)
     # The description: the summary's <para type="description">, then the
@@ -325,11 +334,12 @@ function Write-Cmdlet {
     $Writer.WriteEndElement()
 
     $every = @($Cmdlet.ParameterSets | ForEach-Object { Get-Shown -Set $_ })
+    # Each parameter's place in every set, grouped once and looked up by name.
+    [hashtable] $byName = $every | Group-Object -Property Name -AsHashTable -AsString
     $Writer.WriteStartElement('command', 'parameters', $script:Command)
     foreach ($name in @($every | ForEach-Object Name | Select-Object -Unique)) {
         [string[]] $text = @(Get-ParameterText -Cmdlet $Cmdlet -Name $name)
-        $seen = @($every | Where-Object Name -EQ $name)
-        Write-Parameter -Writer $Writer -Cmdlet $Cmdlet -Seen $seen -Paragraph $text
+        Write-Parameter -Writer $Writer -Cmdlet $Cmdlet -Seen @($byName[$name]) -Paragraph $text
     }
     $Writer.WriteEndElement()
 
@@ -354,7 +364,7 @@ function Write-Cmdlet {
 
 # Its white space kept: between <see cref="AbiBoundaries"/> and <c>xmip
 # abi</c> it is the space between two words.
-[System.Xml.XmlDocument] $read = [System.Xml.XmlDocument]::new()
+[XmlDocument] $read = [XmlDocument]::new()
 $read.PreserveWhitespace = $true
 $read.LoadXml([System.IO.File]::ReadAllText($Documentation))
 [hashtable] $script:Members = @{}
@@ -365,10 +375,10 @@ foreach ($member in @($read.doc.members.member)) {
 $module = Import-Module -Name $Assembly -PassThru -Force
 $cmdlets = @($module.ExportedCmdlets.Values | Sort-Object -Property Name)
 
-[System.Xml.XmlWriterSettings] $settings = [System.Xml.XmlWriterSettings]::new()
+[XmlWriterSettings] $settings = [XmlWriterSettings]::new()
 $settings.Indent = $true
 $settings.Encoding = [System.Text.UTF8Encoding]::new($false)
-[System.Xml.XmlWriter] $writer = [System.Xml.XmlWriter]::Create($Destination, $settings)
+[XmlWriter] $writer = [XmlWriter]::Create($Destination, $settings)
 
 try {
     $writer.WriteStartDocument()
@@ -384,4 +394,4 @@ finally {
     $writer.Dispose()
 }
 
-Write-Verbose "Wrote the help of $($cmdlets.Count) cmdlets to $Destination."
+Write-Verbose -Message "Wrote the help of $($cmdlets.Count) cmdlets to $Destination."
