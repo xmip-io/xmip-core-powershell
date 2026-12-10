@@ -2104,10 +2104,10 @@ Describe 'New-XmipCertificate makes and signs a person''s certificate' {
         [string] $cluster = "[service]`nname = `"n`"`n`n[nodes.d.provision.operator]`n" +
         "authority = `"authority`"`n"
         [string] $answer = ''
+        [string] $refusal = ''
         $sliced = [Xmip.Surface.RuntimeLibrary]::Rules.Design.TrySignedSlice(
-            $cluster, 'd', 'c', $kept,
-            [ref] $answer)
-        $sliced | Should-BeTrue -Because $answer
+            $cluster, 'd', 'c', $kept, [ref] $answer, [ref] $refusal)
+        $sliced | Should-BeTrue -Because $refusal
         [string] $script:Configuration = Join-Path -Path $script:Place -ChildPath 'node.xmip'
         Set-Content -LiteralPath $script:Configuration -NoNewline -Value (
             $answer | ConvertFrom-Json).text
