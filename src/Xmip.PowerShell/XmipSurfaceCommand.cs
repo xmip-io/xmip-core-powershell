@@ -118,6 +118,12 @@ public abstract class XmipSurfaceCommand : XmipCommand, IDisposable
                 ErrorCategory.ResourceUnavailable,
                 line));
         }
+
+        // A cmdlet is one answer: every question it asks of a node, one for
+        // each record it writes among them, is answered from one reading,
+        // as xmip reads once (ListenerOperator.Hold); -Follow reads again
+        // at each telling.
+        (_surface as ListenerOperator)?.Hold();
     }
 
     /// <inheritdoc />

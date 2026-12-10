@@ -34,6 +34,24 @@ namespace Xmip.PowerShell;
 /// <see cref="NodeCertificate"/> and <see cref="AuthorityCertificate"/>,
 /// the ones <c>xmip certificate</c> uses.
 /// </remarks>
+/// <example>
+/// <code>New-XmipCertificate -Operator alice@example.org -Path phone</code>
+/// <para>A fresh key and a request naming alice@example.org, written into
+/// the folder phone as operator.key and operator.csr, to be signed.</para>
+/// </example>
+/// <example>
+/// <code>New-XmipCertificate -Request phone/operator.csr -Configuration node.xmip `
+///     -Path phone/operator.pem</code>
+/// <para>Signs the request by the authority node.xmip names in
+/// [provision.operator], and writes the chain to phone/operator.pem.</para>
+/// </example>
+/// <example>
+/// <code>New-XmipCertificate -Node &lt;node&gt; -Cluster &lt;cluster&gt; -Authority ca `
+///     -Name &lt;node&gt;.xmip.test `
+///     -Path &lt;node&gt;</code>
+/// <para>Issues the node of the cluster a fresh key and certificate from the
+/// authority kept in the folder ca, made there where none is.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "XmipCertificate", SupportsShouldProcess = true,
     DefaultParameterSetName = Making)]
 [OutputType(typeof(OperatorRequested), ParameterSetName = [Making])]

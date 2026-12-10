@@ -94,6 +94,23 @@ public abstract class XmipCommand : PSCmdlet
             AuditAction, AuditPhase.Finished, AuditSeverity.Information, result, said);
     }
 
+    /// <summary>
+    /// Write one record an operator opened by naming it: the record itself,
+    /// shown first as its type's name with <c>#Opened</c> after it, so the
+    /// list view of that name in Xmip.PowerShell.Format.ps1xml is its
+    /// default, where a listing of the same type is a table. A view chosen
+    /// by a type name, never by the order the views are declared in, which
+    /// PowerShell takes the first of.
+    /// </summary>
+    protected void WriteOpened(object record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+
+        PSObject opened = PSObject.AsPSObject(record);
+        opened.TypeNames.Insert(0, $"{record.GetType().FullName}#Opened");
+        WriteObject(opened);
+    }
+
     // The exception leaves untouched: the filter records it and declines,
     // so PowerShell reports it exactly as it would have.
     private void Audited(Action step)

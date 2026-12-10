@@ -17,8 +17,12 @@ object.
 
 ## The cmdlets
 
-One cmdlet for each noun; an act on it is a parameter set (ADR-0014,
-amendment 2026-09-15).
+One cmdlet for each noun (ADR-0014, amendment 2026-09-15). An action on an
+object belongs to the object's type, not to the cmdlet that found it
+(ADR-0052, amendment 2026-12-09): the Get- cmdlets only find objects, and
+`Invoke-XmipAction` takes any type's action on what they emit, the action a
+parameter. A new action on a known type is a new `-Action` word, never a new
+cmdlet or a switch on a Get- cmdlet.
 
 | Cmdlet | What it does | `xmip` |
 | --- | --- | --- |
@@ -27,12 +31,13 @@ amendment 2026-09-15).
 | `Get-XmipModuleDescriptor` | Loads a module library and says whether it conforms, the runtime loader's answer through `xmip_module_probe_v1` (`ModuleProbed`) | `probe` |
 | `Test-XmipNodeConfiguration` | Checks a node's configuration or a `cluster.xmip` without starting it (`ConfigurationVerdict`) | `validate` |
 | `Get-XmipHealth` | Health at and beneath a scope (`HealthRecord`) | `health` |
-| `Get-XmipScope` | The drill: a scope's rows, worst first; the Messages that failed, and their Retry and Dismiss (`ScopeItem`, `FailedMessageRecord`, `MessageOperation`) | `list`, `show`, `message` |
+| `Get-XmipScope` | The drill: a scope's rows, worst first; the Messages that failed (`ScopeItem`, `FailedMessageRecord`) | `list`, `show`, `message` |
 | `Suspend-XmipScope`, `Resume-XmipScope` | Pause and resume everything at and beneath a scope (`ScopeOperation`) | `pause`, `resume` |
-| `Get-XmipSubscription` | The Subscriptions, and pause or resume one | `subscriptions` |
-| `Get-XmipEventSubscription` | The Event subscriptions, and pause, resume or remove one | `event-subscriptions` |
-| `Get-XmipDeadMessage` | Each node's Dead Message Queue, and a Replay | `dead-messages` |
+| `Get-XmipSubscription` | The Subscriptions (`SubscriptionRecord`) | `subscriptions` |
+| `Get-XmipEventSubscription` | The Event subscriptions (`EventSubscriptionRecord`) | `event-subscriptions` |
+| `Get-XmipDeadMessage` | Each node's Dead Message Queue (`DeadMessageRecord`) | `dead-messages` |
 | `Get-XmipInstance` | The Instances of each Work Process, and the Messages that failed in its queue | `instances` |
+| `Invoke-XmipAction` | Takes an action of their type on the objects piped in: a Message's Replay, a Journey's Resume or Dismiss, a Subscription's or an Event subscription's Pause or Resume, an Event subscription's Remove (`ObjectActed`) | — |
 | `Set-XmipSecret` | Sets a secret through a node, or lists them, never a value | `secret` |
 | `Get-XmipReport` | Every Report, and a Report whose Quest probes a configuration | `report` |
 | `Get-XmipAudit` | What every Xmip program audited, and its chains verified | `audit` |
@@ -84,6 +89,12 @@ acted on, is the table *What each source answers* in
   each record's `Source` says who gathered it and how many of its nodes it
   reached, in the runtime's words. Which kind of node it is, its answer
   decides, never its name.
+- **One reading an answer**: a cmdlet asks the node once, as `xmip` does,
+  and answers every record it writes from that reading
+  (`ListenerOperator.Hold`); `-Follow` reads again each time the node tells
+  of a change. Until 2026-12-09 a cmdlet fetched the node's publication
+  again for each record, and `Get-XmipHealth -Local` took seconds for a
+  cluster `xmip health` answers in a third of one.
 
 `-Library` names the runtime library a cmdlet calls the runtime through,
 else `XMIP_RUNTIME_LIBRARY`, else the library beside the module; it chooses
@@ -104,7 +115,12 @@ on (ADR-0014, amendment 2026-11-13). A taken act emits its record with
 `Outcome` `Taken`; one that node has not taken yet emits it `Asked`, with a
 warning carrying the node's sentence: it takes it as soon as it runs, and
 the act never expires. A refused one is an error carrying the sentence.
-Every act over `-Snapshot` is declined in one sentence. `-Who` names who
+Every act over `-Snapshot` is declined in one sentence: `Invoke-XmipAction`
+refuses it once, up front, as one error (`XmipActionDeclined`) whose target
+is every object piped in, asks no confirmation and sends nothing, with
+`-Confirm:$false` as well; under `-WhatIf` it says the sentence as a
+warning. It reads what the surface says it takes
+(`IOperatorSurface.Declines`), never its kind. `-Who` names who
 acts, else the user the session runs as (`ScopeOperation.Who`, the rule
 `xmip --who` and the GUI follow); over `-Remote` the node takes the act as
 the certificate's subject, over `-Local` as the user the session runs as,
@@ -133,7 +149,12 @@ tooltip. A row's `MoodMeaning` says what its mood means
 
 `Suspend-XmipScope -Scope <scope> -Who <name>` and `Resume-XmipScope -Scope
 <scope>` pause and resume everything at and beneath a scope and emit the
-`ScopeOperation` `xmip pause` renders.
+`ScopeOperation` `xmip pause` renders. The node the scope is on takes the act
+at its door, as it takes a Subscription's pause: a paused scope takes no new
+work until it is resumed (ADR-0014, amendment 2026-12-09). The operation's
+`Outcome` says what came of it: Taken, Asked (a warning: the node had not
+taken it yet) or Refused (an error, with the node's reason); a snapshot
+refuses both acts.
 
 Some records a node publishes for an operator:
 
@@ -149,19 +170,20 @@ Some records a node publishes for an operator:
   save is not its peers', and Done where a later start of the node is its
   member (ADR-0056 and ADR-0031, amendments 2026-11-13 and 2026-11-20).
 - **Large Messages**: a Location's record,
-  `Get-XmipHealth -Scope 'xmip:///<cluster>/node/<node>/receive/*'`, ends
-  its `Evidence` with `takes large Messages` where its Location and Port say
+  `Get-XmipHealth -Scope 'xmip:///<cluster>/node/<node>/*ReceiveLocation/*'`
+  for every Receive Location beneath a Receive Port or not, ends its
+  `Evidence` with `takes large Messages` where its Location and Port say
   `allow_large_message` (ADR-0018, amendment 2026-12-03).
 
 ## The Messages that failed
 
-A Send Port's row, at `<node>/send/<Port>`, says in its evidence how many
+A Send Port's row, at `<node>/SendPort/<Port>`, says in its evidence how many
 failed Messages wait in its queue and the last that failed and why
 (runtime-model.md section 13; ADR-0013).
 
 ```powershell
 Get-XmipScope -Scope <cluster, node or Send Port scope> -FailedMessage -Offset <place> -Limit <count>
-Get-XmipScope -Scope <Send Port or node scope> -Journey <id> -Retry|-Dismiss -Who <name>
+Get-XmipScope -Scope <cluster, node or Send Port scope> -FailedMessage | Invoke-XmipAction -Action Resume|Dismiss -Who <name>
 ```
 
 The first emits each as a `FailedMessageRecord`: its Journey, Send Port,
@@ -177,21 +199,20 @@ runtime loaded, no publication read yet — writes the non-terminating error
 Xmip Storage did not answer writes `XmipFailedMessagesUnanswered`, saying
 `FAILED:` in the runtime's words: the sentences `xmip message` says.
 
-The second emits the `MessageOperation`, with `-WhatIf` and `-Confirm`. A
-row piped from `Get-XmipScope` gives the scope, and a failed Message piped
-from `Get-XmipScope -FailedMessage` or `Get-XmipInstance -FailedMessage` its
-node and Journey. Retry sends it again, its tries begun anew; Dismiss writes
-it Dismissed and takes it out of its Port's queue. A Message that failed at a
-Work Process is acted on at the node that runs it: Retry takes its turn
-again from where its Instance stood, Dismiss ends the Instance. One scope,
-no wildcard, or the act is refused in words. The node audits it as
-`message.retry` or `message.dismiss`.
+A failed Message is a Journey, and Resume and Dismiss are the Journey
+type's actions, taken by `Invoke-XmipAction` on each failed Message piped
+from `Get-XmipScope -FailedMessage` or `Get-XmipInstance -FailedMessage`, by
+its node and Journey. Resume sends it again, its tries begun anew; Dismiss
+writes it Dismissed and takes it out of its Port's queue. A Message that
+failed at a Work Process is acted on at the node that runs it: Resume takes
+its turn again from where its Instance stood, Dismiss ends the Instance.
+There is no Retry.
 
 ## Subscriptions, Event subscriptions and the Dead Message Queue
 
 ```powershell
 Get-XmipSubscription -Pattern <pattern> -Location <scope> -Name <subscription> -Sort <column> -Descending
-Get-XmipSubscription -Location <node scope> -Name <subscription> -Pause|-Resume -Who <name>
+Get-XmipSubscription -Location <node scope> -Name <subscription> | Invoke-XmipAction -Action Pause|Resume -Who <name>
 ```
 
 `Get-XmipSubscription` lists the Subscriptions the cluster's nodes route by
@@ -200,13 +221,12 @@ node, Xmip Application, filter, destination, state, who paused it, what it
 picked up and what it holds. Paused, the Messages it matches are held in
 the Ledger, counted and not picked up, and a pause survives a restart of the
 node; resumed, it picks up what it held, oldest first. There is no
-`-Remove`: a Subscription is added and removed in the TOML of the Xmip
-Application that draws it. The node audits an act as `subscription.pause`
-or `subscription.resume`.
+Remove: a Subscription is added and removed in the TOML of the Xmip
+Application that draws it.
 
 ```powershell
 Get-XmipEventSubscription -Pattern <pattern> -Location <scope> -Id <n> -Sort <column> -Descending
-Get-XmipEventSubscription -Location <node scope> -Id <n> -Pause|-Resume|-Remove -Who <name>
+Get-XmipEventSubscription -Location <node scope> -Id <n> | Invoke-XmipAction -Action Pause|Resume|Remove -Who <name>
 ```
 
 `Get-XmipEventSubscription` lists the Event subscriptions the cluster's
@@ -216,14 +236,14 @@ counts. An Event subscription hands Events to a Party and picks no Message
 up. Its node is the one its subscriber connected to; it hears the matching
 Events of every node of the cluster (amendment 2026-10-02), and a member a
 node does not hear is written as a warning, one line each — `RX1: not
-hearing <node> since <time>: <why>` — so no Event is missing silently. The
-act is asked at a node's door like every other, and today the node refuses
-it, since the hub that holds an Event subscription is another process's
-(open problem 303).
+hearing <node> since <time>: <why>` — so no Event is missing silently. An
+action on one is asked at a node's door like every other, and today the
+node refuses it, since the hub that holds an Event subscription is another
+process's (open problem 303).
 
 ```powershell
 Get-XmipDeadMessage -Pattern <pattern> -Location <scope> -Message <id> -Sort <column> -Descending
-Get-XmipDeadMessage -Location <node scope> -Message <id> -Replay -Who <name>
+Get-XmipDeadMessage -Location <node scope> -Message <id> | Invoke-XmipAction -Action Replay -Who <name>
 ```
 
 `Get-XmipDeadMessage` lists what each node's Dead Message Queue keeps
@@ -235,43 +255,82 @@ Subscription's decline as name and value pairs, which `Format-List` shows.
 Replay, once a Subscription is added or fixed, routes the Message again
 against the node's Subscriptions of now, opens a Journey for each match and
 takes it out of the queue; a Message that still matches nothing stays, and
-the Replay is refused in words. The node audits it as `dead-message.replay`.
+the Replay is refused in words.
 
-A listed record pipes into an act by its Node and Name, Id or Message. Which
-records a call selects is the runtime's query, the one `xmip` and the GUI's
-views ask.
+A listed record pipes into `Invoke-XmipAction` by its Node and Name, Id or
+Message. Which records a call selects is the runtime's query, the one
+`xmip` and the GUI's views ask.
+
+## Actions
+
+```powershell
+<any listing above> | Invoke-XmipAction -Action <action> -Who <name> -WhatIf -Confirm
+```
+
+An action belongs to the type of an object (ADR-0052, amendment
+2026-12-09), declared once by the runtime: a Message's Replay, a Journey's
+Resume and Dismiss, a Subscription's Pause and Resume, an Event
+subscription's Pause, Resume and Remove. Tab offers every action's name,
+read from the runtime. `Invoke-XmipAction` collects what is piped in and
+acts on each type apart: it previews the action — per object whether it
+applies and, where not, why, such as a Pause of a Subscription already
+paused — and `-WhatIf` says the preview's sentence while `-Confirm` asks
+it, the impact High, so it asks unless `-Confirm:$false`. The objects it
+applies to are asked in one call, each node once with every object of its
+own, each carrying the state it was found in. The node that owns an object
+checks the role (only the Operator acts), checks the object is still what it
+was found as and refuses it where it is not, nothing done, and acts,
+audited there per object with who acted. One `ObjectActed` per object comes
+out, in the order piped in: its node, target, type, action, outcome (taken,
+asked or refused) and what was said. An object greyed, refused or of a type
+that does not declare the action is also written as a non-terminating
+error: `XmipActionGreyed`, `XmipActionRefused`, `XmipActionUndeclared`;
+input no action belongs to, `XmipActionNoObject`.
 
 ## A Work Process's Instances
 
 ```powershell
-Get-XmipInstance -WorkProcess <name> -Location <scope> -Instance <id>
+Get-XmipInstance -WorkProcess <name> -Location <a step of an Instance's URI> -Instance <id>
+Get-XmipInstance -Kind <work-process|receive-location|send-location>
 Get-XmipInstance -Sort <name|state|started|duration> -Order <ascending|descending>
 Get-XmipInstance -FailedMessage
 ```
 
-`Get-XmipInstance` lists the Instances of each Work Process
-(runtime-model.md section 22; ADR-0066, amendment 2026-11-25), the newest
-twenty of each that a node publishes: each `WorkProcessInstanceRecord` with
-its node, Work Process and identifier, its `Heading` — its kind, its Work
-Process's name, then its identifier, `Work Process Order in parts · 0198…`,
-as every surface heads it — and its `HeadingTitle`, what each part is, which
-a GUI shows as the heading's tooltip (ADR-0066, amendment 2026-12-08), the
-table showing the heading and the opened list both; its state (running,
+`Get-XmipInstance` lists the Instances of each Work Process, Receive Location
+and Send Location (runtime-model.md section 22; ADR-0066, amendments 2026-11-25
+and 2026-12-09), the newest twenty of each that a node publishes: each
+`WorkProcessInstanceRecord` with its node, its `Kind` and its Definition and
+identifier, named by its complete Xmip URI, its `Uri` — the cluster, the
+node that runs its Definition, a Location's Port, the Definition by its
+kind and name, then its identifier,
+`xmip:///<cluster>/node/<node>/SendPort/Billing/SendLocation/BillingHttps/Instance/0198…`,
+as every surface names it — and its `UriSteps`, each step with its `Kind`,
+its `Shown` words, its `Uri` and its `Title`, what the step is, which a GUI
+shows as the step's tooltip; any step's `Uri` is a `-Location` that lists
+every Instance at or beneath it (ADR-0066, amendment 2026-12-09), the
+table showing the URI and the opened list it and each step; its state (running,
 waiting, failed, dismissed or completed), what it waits for and until when,
 each Correlation it holds a key in, why it failed and the Journey whose turn
-failed it, its own values, its turns and its history of Messages; when it
+failed it, its own values, its path — `Path`, each step a Message of it took,
+`PathShown`, each step's node by its name, `RX1 › WP1 › TX3`, and
+`PathTitle`, each step in words, which the opened list writes one to a line
+with when, the Message and the URI of the Definition that took it, each
+step's `Said` — `sent by Billing through BillingHttps on TX3`, a send by its
+Send Port and the Send Location it went out through — and `Uri`; and its
+history of Messages; when it
 started and stopped and how long it ran, `Started`, `Stopped`, `Duration`
 and `DurationSaid`, the table showing when it started and how long. They
 come newest started first; `-Sort` orders them by `name` (kind,
 Definition), `state`, `started` or `duration` instead, a time greatest first
 and a word ascending unless `-Order` says, the identifier only breaking a
-tie (ADR-0066, amendment 2026-12-08). A column not taken is refused,
-`XmipInstanceQueryRefused`, and an Instance asked for and not listed is
+tie (ADR-0066, amendment 2026-12-08). `-Kind` lists one kind alone. A
+column or a kind not taken is refused, `XmipInstanceQueryRefused`, and an
+Instance asked for and not listed is
 refused in words. `-FailedMessage` emits each
 `FailedMessageRecord` that failed in a Work Process's queue. An Instance
-takes no act of its own: the Message that failed it is retried or dismissed
-through `Get-XmipScope`, for example
-`Get-XmipInstance -FailedMessage | Get-XmipScope -Retry`. Which Instances a
+takes no act of its own: the Message that failed it is a Journey, resumed or
+dismissed by `Invoke-XmipAction`, for example
+`Get-XmipInstance -FailedMessage | Invoke-XmipAction -Action Resume`. Which Instances a
 call selects is `operate::surface::instance_query`'s, through
 `WorkProcessInstanceQuery` in `Xmip.Surface`.
 
@@ -308,15 +367,18 @@ The first emits a `ReportEntry` for every Report, Xmip's own and every one a
 module adds, or the one named: its `Kind` and its kind's `Words` — *Report*,
 presenting data that already exists, or *Probing report*, presenting what a
 Quest probes first — whether it is `Available`, what to `Expect` (*last
-probe took 4 ms*, *not probed yet* or *not yet available*) and, for a quick
-one, `PresentedBy`, the cmdlet that presents it.
+probe took 4 ms*, *not probed yet* or *not yet available*), whether the
+runtime `Opens` it, and, for a quick one another cmdlet presents,
+`PresentedBy`, that cmdlet.
 
-The second opens a Report whose Quest probes a node's configuration, or a
-cluster's `cluster.xmip` sliced for `-Node`, and changes nothing. It emits
-the `ReportProbed` — its `Tally`, a `ReportCount` per state, its `Row`, what
-a row is called, and `Rows`, a `ReportRow` per requirement — or with `-Row`
-that `ReportRequirement` in full, with what is behind it and the actions
-that close it. Tab offers the names, the choices and the rows from the
+The second opens a Report the runtime opens on a node's configuration, or
+a cluster's `cluster.xmip` sliced for `-Node`, reading it or probing it with
+a Quest, and changes nothing (amendment 2026-12-09). It emits the
+`ReportProbed` — `Done`, *read* or *probed*, its `Tally`, a `ReportCount`
+per state, its `Row` and `Detail`, what a row and its detail are called,
+and `Rows`, a `ReportRow` per item — or with `-Row` that row in full, a
+`ReportFull`, with what is behind it and the actions that close it. Tab
+offers the names, the choices and the rows from the
 runtime's answer, quoting one that holds a space. The Regulation Report's
 choices are the regulations, each a module of its own (ADR-0072,
 amendments 2026-12-08 and 2026-12-09): `GDPR`, `PDL`, `CLOUD Act`,
@@ -330,8 +392,9 @@ any a module adds. What is behind a requirement is a Location, a Stream, a
 setting or a record of Xmip's own, such as `ADR-0045`. A quick or not yet
 available Report given
 `-Configuration` is refused before the file is read, and a name, a choice
-or a row that is none is refused in the runtime's words. Each probe is
-audited by the runtime as `quest.probe` under program `Xmip.PowerShell`. The
+or a row that is none is refused in the runtime's words. Each opening is
+audited by the runtime under program `Xmip.PowerShell`: a probe as
+`quest.probe`, a read as `report.read`. The
 list and every answer are the runtime's (`xmip_operate.h` section 25,
 through `ReportCatalog` in `Xmip.Surface`); a remote build of the runtime
 refuses it in words.
@@ -465,8 +528,8 @@ over `ProgramAudit` in `Xmip.Surface`). Every cmdlet derives from
   it, as a `Failure` whose action is the cmdlet's name, with its bound
   parameters, the user, and the error's identifier, category and target as
   properties (`ProgramAudit.Properties`);
-- for every act — a scope's pause and resume, a Subscription's, an Event
-  subscription's, a Replay, a Retry or a Dismiss, a secret set and every
+- for every act — a scope's pause and resume, every action
+  `Invoke-XmipAction` takes, one per object, a secret set and every
   certificate act — its `Begin` and `Finished`, with its target and result.
 
 The prompt records what it cannot show as action `prompt`: a publication it
@@ -522,7 +585,11 @@ so an Observer may run it (ADR-0009, amendment 2026-09-06).
 
 `Xmip.PowerShell.Format.ps1xml` ships beside the module and is named in the
 manifest: a view for every type a cmdlet emits, a list view where one record
-is opened (`DeadMessageRecord`, `ReportProbed`, `ReportRequirement`). A
+is opened (`DeadMessageRecord`, `WorkProcessInstanceRecord`, `ReportProbed`,
+`ReportFull`). A Message named by `Get-XmipDeadMessage -Message` or an
+Instance by `Get-XmipInstance -Instance` is written under its type's name
+with `#Opened` after it, so its list is what the console shows, as `xmip`
+opens one, while a listing of the same type is a table. A
 mood, an age and a figure are the words `English` in `Xmip.Surface` says,
 the words `xmip` and the web views say; an outcome is OK or REFUSED;
 `Format-List` still shows everything. A `ScopeItem`'s row wraps, so a node's

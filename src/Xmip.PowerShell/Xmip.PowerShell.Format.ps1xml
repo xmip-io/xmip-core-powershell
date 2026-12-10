@@ -604,32 +604,6 @@
       </TableControl>
     </View>
     <View>
-      <Name>Xmip.Surface.EventSubscriptionOperation</Name>
-      <ViewSelectedBy>
-        <TypeName>Xmip.Surface.EventSubscriptionOperation</TypeName>
-      </ViewSelectedBy>
-      <TableControl>
-        <TableHeaders>
-          <TableColumnHeader><Label>Act</Label><Width>7</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Outcome</Label><Width>7</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Node</Label><Width>28</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Id</Label><Width>4</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Result</Label></TableColumnHeader>
-        </TableHeaders>
-        <TableRowEntries>
-          <TableRowEntry>
-            <TableColumnItems>
-              <TableColumnItem><PropertyName>Act</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>switch ($_.Outcome) { 'Taken' { 'OK' } 'Asked' { 'ASKED' } default { 'REFUSED' } }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><PropertyName>Node</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Id</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Result</PropertyName></TableColumnItem>
-            </TableColumnItems>
-          </TableRowEntry>
-        </TableRowEntries>
-      </TableControl>
-    </View>
-    <View>
       <Name>Xmip.Operate.SubscriptionRecord</Name>
       <ViewSelectedBy>
         <TypeName>Xmip.Operate.SubscriptionRecord</TypeName>
@@ -666,32 +640,6 @@
       </TableControl>
     </View>
     <View>
-      <Name>Xmip.Surface.SubscriptionOperation</Name>
-      <ViewSelectedBy>
-        <TypeName>Xmip.Surface.SubscriptionOperation</TypeName>
-      </ViewSelectedBy>
-      <TableControl>
-        <TableHeaders>
-          <TableColumnHeader><Label>Act</Label><Width>7</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Outcome</Label><Width>7</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Node</Label><Width>28</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Name</Label><Width>16</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Result</Label></TableColumnHeader>
-        </TableHeaders>
-        <TableRowEntries>
-          <TableRowEntry>
-            <TableColumnItems>
-              <TableColumnItem><PropertyName>Act</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>switch ($_.Outcome) { 'Taken' { 'OK' } 'Asked' { 'ASKED' } default { 'REFUSED' } }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><PropertyName>Node</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Result</PropertyName></TableColumnItem>
-            </TableColumnItems>
-          </TableRowEntry>
-        </TableRowEntries>
-      </TableControl>
-    </View>
-    <View>
       <Name>Xmip.Operate.DeadMessageRecord</Name>
       <ViewSelectedBy>
         <TypeName>Xmip.Operate.DeadMessageRecord</TypeName>
@@ -721,7 +669,10 @@
     </View>
     <View>
       <Name>Xmip.Operate.DeadMessageRecord.Opened</Name>
+      <!-- One Message named is written as DeadMessageRecord#Opened, so this
+           list is its default; a listed one is a table, this its list. -->
       <ViewSelectedBy>
+        <TypeName>Xmip.Operate.DeadMessageRecord#Opened</TypeName>
         <TypeName>Xmip.Operate.DeadMessageRecord</TypeName>
       </ViewSelectedBy>
       <ListControl>
@@ -748,26 +699,26 @@
       </ViewSelectedBy>
       <TableControl>
         <TableHeaders>
-          <TableColumnHeader><Label>Heading</Label><Width>60</Width></TableColumnHeader>
           <TableColumnHeader><Label>State</Label><Width>10</Width></TableColumnHeader>
           <TableColumnHeader><Label>Started</Label><Width>19</Width></TableColumnHeader>
           <TableColumnHeader><Label>Duration</Label><Width>8</Width></TableColumnHeader>
           <TableColumnHeader><Label>WaitsFor</Label><Width>16</Width></TableColumnHeader>
           <TableColumnHeader><Label>Correlation</Label><Width>20</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Turns</Label><Width>5</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Values</Label></TableColumnHeader>
+          <TableColumnHeader><Label>Path</Label><Width>24</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Values</Label><Width>24</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Uri</Label></TableColumnHeader>
         </TableHeaders>
         <TableRowEntries>
           <TableRowEntry>
             <TableColumnItems>
-              <TableColumnItem><PropertyName>Heading</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>State</PropertyName></TableColumnItem>
               <TableColumnItem><ScriptBlock>$_.Started.UtcDateTime.ToString('yyyy-MM-dd HH:mm:ss')</ScriptBlock></TableColumnItem>
               <TableColumnItem><PropertyName>DurationSaid</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>WaitsFor</PropertyName></TableColumnItem>
               <TableColumnItem><ScriptBlock>($_.Correlations | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ', '</ScriptBlock></TableColumnItem>
-              <TableColumnItem><PropertyName>Turns</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>PathShown</PropertyName></TableColumnItem>
               <TableColumnItem><ScriptBlock>($_.Values | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ', '</ScriptBlock></TableColumnItem>
+              <TableColumnItem><PropertyName>Uri</PropertyName></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>
@@ -775,16 +726,21 @@
     </View>
     <View>
       <Name>Xmip.Operate.WorkProcessInstanceRecord.Opened</Name>
+      <!-- One Instance named is written as WorkProcessInstanceRecord#Opened,
+           so this list is its default; a listed one is a table, this its
+           list. -->
       <ViewSelectedBy>
+        <TypeName>Xmip.Operate.WorkProcessInstanceRecord#Opened</TypeName>
         <TypeName>Xmip.Operate.WorkProcessInstanceRecord</TypeName>
       </ViewSelectedBy>
       <ListControl>
         <ListEntries>
           <ListEntry>
             <ListItems>
-              <ListItem><PropertyName>Heading</PropertyName></ListItem>
-              <ListItem><PropertyName>HeadingTitle</PropertyName></ListItem>
+              <ListItem><PropertyName>Uri</PropertyName></ListItem>
+              <ListItem><Label>UriSteps</Label><ScriptBlock>($_.UriSteps | ForEach-Object { "$($_.Uri): $($_.Title)" }) -join [Environment]::NewLine</ScriptBlock></ListItem>
               <ListItem><PropertyName>Instance</PropertyName></ListItem>
+              <ListItem><PropertyName>Kind</PropertyName></ListItem>
               <ListItem><PropertyName>WorkProcess</PropertyName></ListItem>
               <ListItem><PropertyName>Node</PropertyName></ListItem>
               <ListItem><PropertyName>State</PropertyName></ListItem>
@@ -798,38 +754,13 @@
               <ListItem><PropertyName>Reason</PropertyName></ListItem>
               <ListItem><PropertyName>FailedBy</PropertyName></ListItem>
               <ListItem><Label>Values</Label><ScriptBlock>($_.Values | ForEach-Object { "$($_.Key) = $($_.Value)" }) -join [Environment]::NewLine</ScriptBlock></ListItem>
-              <ListItem><PropertyName>Turns</PropertyName></ListItem>
+              <ListItem><Label>Path</Label><PropertyName>PathShown</PropertyName></ListItem>
+              <ListItem><Label>Steps</Label><ScriptBlock>($_.Path | ForEach-Object { "$($_.At.ToString('o')) $($_.Said) $($_.Message) $($_.Uri)" }) -join [Environment]::NewLine</ScriptBlock></ListItem>
               <ListItem><Label>History</Label><ScriptBlock>($_.History | ForEach-Object { "$($_.At.ToString('o')) $($_.What) $($_.Message) $($_.Journey)" }) -join [Environment]::NewLine</ScriptBlock></ListItem>
             </ListItems>
           </ListEntry>
         </ListEntries>
       </ListControl>
-    </View>
-    <View>
-      <Name>Xmip.Surface.DeadMessageOperation</Name>
-      <ViewSelectedBy>
-        <TypeName>Xmip.Surface.DeadMessageOperation</TypeName>
-      </ViewSelectedBy>
-      <TableControl>
-        <TableHeaders>
-          <TableColumnHeader><Label>Act</Label><Width>7</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Outcome</Label><Width>7</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Node</Label><Width>28</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Message</Label><Width>38</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Result</Label></TableColumnHeader>
-        </TableHeaders>
-        <TableRowEntries>
-          <TableRowEntry>
-            <TableColumnItems>
-              <TableColumnItem><PropertyName>Act</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>switch ($_.Outcome) { 'Taken' { 'OK' } 'Asked' { 'ASKED' } default { 'REFUSED' } }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><PropertyName>Node</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Message</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Result</PropertyName></TableColumnItem>
-            </TableColumnItems>
-          </TableRowEntry>
-        </TableRowEntries>
-      </TableControl>
     </View>
     <View>
       <Name>Xmip.Surface.SecretOperation</Name>
@@ -901,27 +832,31 @@
         </TableRowEntries>
       </TableControl>
     </View>
+    <!-- What came of an action on one object (Invoke-XmipAction): one row
+         per object, every type alike. -->
     <View>
-      <Name>Xmip.Surface.MessageOperation</Name>
+      <Name>Xmip.Surface.ObjectActed</Name>
       <ViewSelectedBy>
-        <TypeName>Xmip.Surface.MessageOperation</TypeName>
+        <TypeName>Xmip.Surface.ObjectActed</TypeName>
       </ViewSelectedBy>
       <TableControl>
         <TableHeaders>
-          <TableColumnHeader><Label>Act</Label><Width>7</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Action</Label><Width>8</Width></TableColumnHeader>
           <TableColumnHeader><Label>Outcome</Label><Width>7</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Type</Label><Width>18</Width></TableColumnHeader>
           <TableColumnHeader><Label>Node</Label><Width>28</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Journey</Label><Width>38</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Result</Label></TableColumnHeader>
+          <TableColumnHeader><Label>Target</Label><Width>38</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Said</Label></TableColumnHeader>
         </TableHeaders>
         <TableRowEntries>
           <TableRowEntry>
             <TableColumnItems>
-              <TableColumnItem><PropertyName>Act</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Action</PropertyName></TableColumnItem>
               <TableColumnItem><ScriptBlock>switch ($_.Outcome) { 'Taken' { 'OK' } 'Asked' { 'ASKED' } default { 'REFUSED' } }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><PropertyName>Type</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Node</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Journey</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Result</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Target</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Said</PropertyName></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>
@@ -969,7 +904,7 @@
               <ListItem><PropertyName>Parameter</PropertyName></ListItem>
               <ListItem><PropertyName>Title</PropertyName></ListItem>
               <ListItem><PropertyName>Node</PropertyName></ListItem>
-              <ListItem><Label>Took</Label><ScriptBlock>"$($_.TookMilliseconds) ms"</ScriptBlock></ListItem>
+              <ListItem><Label>Took</Label><ScriptBlock>"$($_.Done) in $($_.TookMilliseconds) ms, nothing changed"</ScriptBlock></ListItem>
               <ListItem><Label>Tally</Label><ScriptBlock>$_.Tally -join ', '</ScriptBlock></ListItem>
               <ListItem><Label>Rows</Label><ScriptBlock>($_.Rows | ForEach-Object { "$($_.State): $($_.Name)" }) -join [Environment]::NewLine</ScriptBlock></ListItem>
             </ListItems>
@@ -986,30 +921,30 @@
         <TableHeaders>
           <TableColumnHeader><Label>State</Label><Width>14</Width></TableColumnHeader>
           <TableColumnHeader><Label>Name</Label><Width>40</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Citation</Label></TableColumnHeader>
+          <TableColumnHeader><Label>Detail</Label></TableColumnHeader>
         </TableHeaders>
         <TableRowEntries>
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem><PropertyName>State</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
-              <TableColumnItem><PropertyName>Citation</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Detail</PropertyName></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>
       </TableControl>
     </View>
     <View>
-      <Name>Xmip.Surface.ReportRequirement</Name>
+      <Name>Xmip.Surface.ReportFull</Name>
       <ViewSelectedBy>
-        <TypeName>Xmip.Surface.ReportRequirement</TypeName>
+        <TypeName>Xmip.Surface.ReportFull</TypeName>
       </ViewSelectedBy>
       <ListControl>
         <ListEntries>
           <ListEntry>
             <ListItems>
               <ListItem><PropertyName>Name</PropertyName></ListItem>
-              <ListItem><PropertyName>Citation</PropertyName></ListItem>
+              <ListItem><PropertyName>Detail</PropertyName></ListItem>
               <ListItem><PropertyName>State</PropertyName></ListItem>
               <ListItem><PropertyName>Says</PropertyName></ListItem>
               <ListItem><Label>Behind</Label><ScriptBlock>$_.Behind -join [Environment]::NewLine</ScriptBlock></ListItem>

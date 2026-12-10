@@ -25,6 +25,24 @@ namespace Xmip.PowerShell;
 /// -Confirm: <see cref="SecretOperation"/>. Listing:
 /// <see cref="SecretRecord"/>.
 /// </remarks>
+/// <example>
+/// <code>Set-XmipSecret -Name party-x -Kind key -Path party-x.key `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Keeps the SSH private key in party-x.key as the secret party-x
+/// on the node, presented the next time a Location naming it
+/// connects.</para>
+/// </example>
+/// <example>
+/// <code>Set-XmipSecret -Name party-x -Kind password -Value (Read-Host -AsSecureString) `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Keeps a password typed at the prompt, never shown, as the secret
+/// party-x.</para>
+/// </example>
+/// <example>
+/// <code>Set-XmipSecret -List -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <para>Each secret the node keeps: its name, its kind, and when and by
+/// whom it was set, never its value.</para>
+/// </example>
 [Cmdlet(
     VerbsCommon.Set, "XmipSecret",
     DefaultParameterSetName = ValueSet,

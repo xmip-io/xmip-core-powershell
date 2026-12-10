@@ -9,33 +9,46 @@ using Xmip.Surface;
 namespace Xmip.PowerShell;
 
 /// <summary>
-/// <para type="synopsis">Every Report, quick or taking longer; one whose
-/// Quest probes a configuration, opened.</para>
+/// <para type="synopsis">Every Report, quick or taking longer; one the
+/// runtime opens on a configuration, opened.</para>
 /// </summary>
 /// <remarks>
 /// A Report presents existing data; a Quest probes for data to present in a
 /// Report. Every Report is in one list, and each says which (ADR-0072,
-/// amendments 2026-11-10 and 2026-11-12): Report, it presents data that
-/// already exists and is opened at the cmdlet that presents it, its
-/// PresentedBy — or Probing report, it presents what a Quest probes first,
-/// and says how long its last probe took. One built later is listed and says not yet available. One
-/// noun for every Report, the act a parameter on it: -Configuration opens a
-/// Report that presents what a Quest probes, its Quest probing a node's
-/// configuration — or a cluster's cluster.xmip, sliced for -Node — and
-/// changing nothing. The list, the words, the one entry -Name names, what a
-/// probe finds and every refusal are the runtime's
+/// amendments 2026-11-10, 2026-11-12 and 2026-12-09): Report, it presents
+/// data that already exists — opened by the runtime, which reads it, or at
+/// the cmdlet that presents it, its PresentedBy — or Probing report, it
+/// presents what a Quest probes first, and says how long its last probe
+/// took. One built later is listed and says not yet available. One noun for
+/// every Report, the act a parameter on it: -Configuration opens a Report
+/// the runtime opens (its entry's Opens), reading a node's configuration —
+/// or a cluster's cluster.xmip, sliced for -Node — or probing it, and
+/// changing nothing. The list, the words, the one entry -Name names, what an
+/// opening finds and every refusal are the runtime's
 /// (<see cref="ReportCatalog"/>, the one <c>xmip report</c> and the GUI's
-/// Reports view read). A probe is audited where this module's records go,
-/// and the list reads each Quest's last probe back from there; where it
+/// Reports view read). Each opening is audited where this module's records
+/// go, and the list reads each Quest's last probe back from there; where it
 /// cannot, every Report is listed all the same and the runtime's sentence is
 /// written as a warning. Objects out: <see cref="ReportEntry"/>; opened,
-/// <see cref="ReportProbed"/>, its Tally the <see cref="ReportCount"/>
-/// objects and its Rows the <see cref="ReportRow"/> objects, or with -Row
-/// the <see cref="ReportRequirement"/> in full.
+/// <see cref="ReportProbed"/>, its Done read or probed, its Tally the
+/// <see cref="ReportCount"/> objects and its Rows the
+/// <see cref="ReportRow"/> objects, or with -Row the
+/// <see cref="ReportFull"/> row in full.
 /// </remarks>
+/// <example>
+/// <code>Get-XmipReport</code>
+/// <para>Every Report, quick or taking longer, and where each is
+/// opened.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipReport -Name Regulation -Configuration cluster.xmip -Node &lt;node&gt; `
+///     -Parameter GDPR</code>
+/// <para>The Regulation Report for GDPR, its Quest probing the node's slice
+/// of cluster.xmip and changing nothing.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "XmipReport", DefaultParameterSetName = ListSet)]
 [OutputType(typeof(ReportEntry), ParameterSetName = [ListSet])]
-[OutputType(typeof(ReportProbed), typeof(ReportRequirement), ParameterSetName = [OpenSet])]
+[OutputType(typeof(ReportProbed), typeof(ReportFull), ParameterSetName = [OpenSet])]
 public sealed class GetXmipReportCommand : XmipCommand
 {
     private const string ListSet = "List";
@@ -63,7 +76,7 @@ public sealed class GetXmipReportCommand : XmipCommand
     public string? Name { get; set; }
 
     /// <summary>
-    /// <para type="description">What the Report's Quest probes: a node's
+    /// <para type="description">What the Report is opened on: a node's
     /// configuration, or a cluster's cluster.xmip with -Node. Told apart by
     /// what the file holds, never by its name. Read, never changed.</para>
     /// </summary>
@@ -93,7 +106,7 @@ public sealed class GetXmipReportCommand : XmipCommand
 
     /// <summary>
     /// <para type="description">One row of the Report's second level, by
-    /// its name, in full — a requirement, what is behind it and the actions
+    /// its name, in full — what was found, what is behind it and the actions
     /// that close it. A blank one is refused.</para>
     /// </summary>
     [Parameter(ParameterSetName = OpenSet)]
@@ -142,7 +155,7 @@ public sealed class GetXmipReportCommand : XmipCommand
                     Node = Node,
                 };
                 ReportProbed probed = ReportCatalog.Open(_reports!, probe, ModuleAudit.Open());
-                WriteObject(Row is null ? probed : probed.Requirement);
+                WriteObject(Row is null ? probed : probed.Full);
                 return;
             }
 

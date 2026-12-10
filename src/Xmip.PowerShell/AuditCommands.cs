@@ -25,6 +25,16 @@ namespace Xmip.PowerShell;
 /// records matched instead, then an <see cref="AuditFragment"/> for each part
 /// of the file no write finished (ADR-0070 clause 5).
 /// </remarks>
+/// <example>
+/// <code>Get-XmipAudit -Pattern 'xmip:///&lt;cluster&gt;/*' -Severity Error</code>
+/// <para>Every error recorded in the cluster, newest first, as
+/// <c>xmip audit "xmip:///&lt;cluster&gt;/*" --severity Error</c> lists them.</para>
+/// </example>
+/// <example>
+/// <code>Get-XmipAudit -Location xmip:///&lt;cluster&gt; -Verify</code>
+/// <para>Whether each writer's chain of records in the cluster is whole,
+/// and each part of the file no write finished.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "XmipAudit", SupportsPaging = true)]
 [OutputType(typeof(AuditEntry), typeof(AuditChain), typeof(AuditFragment))]
 public sealed class GetXmipAuditCommand : XmipCommand
