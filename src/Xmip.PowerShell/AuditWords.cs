@@ -26,7 +26,8 @@ public sealed class AuditWords : IArgumentCompleter
 
         try
         {
-            if (ModuleAudit.Open().TryRead(new AuditQuery { Limit = 1 }, out AuditRead? read, out _))
+            if (ModuleAudit.Open().TryRead(
+                new AuditQuery { Limit = 1 }, out AuditRead? read, out _))
             {
                 words = parameterName switch
                 {

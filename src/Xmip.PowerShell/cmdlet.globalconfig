@@ -1,5 +1,7 @@
-# Xmip.PowerShell's own analyzer rule, beside the estate's .globalconfig,
-# which the compiler also reads for every file in this folder.
+# Xmip.PowerShell's own analyzer rule, which Xmip.PowerShell.csproj adds
+# beside the estate's .globalconfig. It is not named .globalconfig: a file of
+# that name is read for every project below it, and the estate keeps one, at
+# its root (Dotnet.Target.Test.ps1).
 is_global = true
 global_level = 100
 

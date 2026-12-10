@@ -127,11 +127,12 @@ public sealed class GetXmipInstanceCommand : XmipSurfaceCommand
     {
         WorkProcessInstanceList listed = surface.WorkProcessInstances();
         WorkProcessInstanceQuery query = Query();
-        if (!query.TryApply(listed, out IReadOnlyList<WorkProcessInstances>? chosen, out string? refusal)
+        if (!query.TryApply(
+                listed, out IReadOnlyList<WorkProcessInstances>? chosen, out string? refusal)
             || !query.TryOrdered(
                 listed,
-                out IReadOnlyList<(WorkProcessInstances Process, WorkProcessInstanceRecord Instance)>?
-                    ordered,
+                out IReadOnlyList<
+                    (WorkProcessInstances Process, WorkProcessInstanceRecord Instance)>? ordered,
                 out refusal))
         {
             Stop(new ErrorRecord(

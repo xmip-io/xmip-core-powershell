@@ -16,6 +16,12 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
+  <!-- Its own analyzer rule. Added in the project file, which the SDK reads
+       before its targets turn these items into the compiler's list. -->
+  <ItemGroup>
+    <GlobalAnalyzerConfigFiles Include="cmdlet.globalconfig" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Compile-time surface only: PowerShell 7's own SDK, not
          PowerShellStandard.Library, which is Windows PowerShell 5.1's

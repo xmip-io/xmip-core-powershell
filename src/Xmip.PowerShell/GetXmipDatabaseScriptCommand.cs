@@ -87,7 +87,8 @@ public sealed class GetXmipDatabaseScriptCommand : XmipCommand
             return;
         }
 
-        if (!databases.TryUpgrade(Server, From, To, out DatabaseUpgrade? upgrade, out string? refusal))
+        if (!databases.TryUpgrade(
+            Server, From, To, out DatabaseUpgrade? upgrade, out string? refusal))
         {
             Refuse(new ErrorRecord(
                 new InvalidOperationException(refusal),
