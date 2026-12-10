@@ -1,6 +1,9 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Management.Automation;
 using Xmip.Abi.Operate;
+using Xmip.Operate;
+using Xmip.Surface;
 
 namespace Xmip.PowerShell;
 
@@ -71,7 +74,67 @@ public abstract class XmipCommand : PSCmdlet
         _recorded = true;
         ThrowTerminatingError(error);
 
-        throw new InvalidOperationException("ThrowTerminatingError returned.");
+        throw new UnreachableException("ThrowTerminatingError returned.");
+    }
+
+    /// <summary>
+    /// A path as PowerShell reads one, from the current location and through
+    /// its providers; a blank one is no path, and stays nothing.
+    /// </summary>
+    protected string? Resolved(string? path)
+    {
+        return string.IsNullOrWhiteSpace(path) ? null : GetUnresolvedProviderPathFromPSPath(path);
+    }
+
+    /// <summary>
+    /// The runtime's rules, loaded once a call from the library
+    /// <paramref name="library"/> names, else by the one rule:
+    /// <c>XMIP_RUNTIME_LIBRARY</c>, else beside the module. Where none loads,
+    /// the pipeline ends on the error, recorded.
+    /// </summary>
+    protected RuntimeRules Runtime(string? library)
+    {
+        _ = ModuleSurface.Runtime(Resolved(library));
+
+        // No library loaded is an answer, tested; the error says where it
+        // looked and how to put one there.
+        if (!RuntimeLibrary.TryGetRules(out RuntimeRules? rules, out string? refusal))
+        {
+            Stop(new ErrorRecord(
+                new InvalidOperationException(refusal),
+                "XmipRuntimeUnloadable",
+                ErrorCategory.ResourceUnavailable,
+                library));
+        }
+
+        return rules;
+    }
+
+    /// <summary>
+    /// The section <paramref name="section"/> reads of the runtime's rules,
+    /// loaded as <see cref="Runtime(string?)"/> loads them. Where the library
+    /// is the runtime's remote build, which does not export the section's
+    /// <paramref name="entrypoints"/>, the pipeline ends on why, recorded.
+    /// </summary>
+    protected T Runtime<T>(
+        string? library, Func<RuntimeRules, T?> section, IReadOnlyList<string> entrypoints)
+        where T : class
+    {
+        ArgumentNullException.ThrowIfNull(section);
+
+        RuntimeRules rules = Runtime(library);
+        T? found = section(rules);
+
+        if (found is null)
+        {
+            Stop(new ErrorRecord(
+                new InvalidOperationException(rules.Refusal(entrypoints)),
+                "XmipRuntimeSectionMissing",
+                ErrorCategory.NotImplemented,
+                library));
+        }
+
+        return found;
     }
 
     /// <summary>Record that an act on <paramref name="target"/> begins.</summary>

@@ -42,10 +42,7 @@ public sealed class TestXmipNodeConfigurationCommand : XmipCommand, IDisposable
     /// <inheritdoc />
     protected override void Begin()
     {
-        string? library = string.IsNullOrWhiteSpace(Library)
-            ? null
-            : GetUnresolvedProviderPathFromPSPath(Library);
-        _runtime = new ConfigurationRuntime(ModuleSurface.Runtime(library));
+        _runtime = new ConfigurationRuntime(ModuleSurface.Runtime(Resolved(Library)));
 
         if (!_runtime.IsLoaded)
         {
@@ -62,10 +59,16 @@ public sealed class TestXmipNodeConfigurationCommand : XmipCommand, IDisposable
     /// <inheritdoc />
     protected override void Process()
     {
+        // Loaded in Begin, or the pipeline ended there.
+        if (_runtime is not { } runtime)
+        {
+            return;
+        }
+
         foreach (string configuration in Path)
         {
             string path = GetUnresolvedProviderPathFromPSPath(configuration);
-            ConfigurationVerdict verdict = _runtime!.Validate(path);
+            ConfigurationVerdict verdict = runtime.Validate(path);
 
             if (!File.Exists(path))
             {

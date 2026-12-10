@@ -14,8 +14,15 @@ if ($null -eq $script:PreviousPrompt) {
 
 # Whatever this module leaves unhandled in the session is audited before the
 # session sees it (ADR-0062); the cmdlets and the prompt record their own
-# failures through the same audit.
-[Xmip.PowerShell.ModuleAudit]::Watch()
+# failures through the same audit. Both are the runtime's, so a module with
+# no runtime library is refused here, in words that say which library was
+# looked for and where, before anything is read (open problem 621).
+[string] $refusal = $null
+
+if (-not [Xmip.PowerShell.ModuleAudit]::TryWatch([ref] $refusal)) {
+    throw $refusal
+}
+
 [Xmip.PowerShell.PromptMonitor]::Start()
 
 # Where posh-git puts a repository's state: after the path and before the

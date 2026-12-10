@@ -28,14 +28,14 @@ namespace Xmip.PowerShell;
 /// object.
 /// </remarks>
 /// <example>
-/// <code>Get-XmipEventSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>Get-XmipEventSubscription -Local xmip-&lt;cluster&gt;-&lt;node&gt; -Location (
+///     'xmip:///&lt;cluster&gt;/node/&lt;node&gt;')</code>
 /// <para>Every Event subscription the node holds.</para>
 /// </example>
 /// <example>
-/// <code>Get-XmipEventSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; -Id 2 `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt; |
-///     Invoke-XmipAction -Action Pause -Who alice -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>$local = @{ Local = 'xmip-&lt;cluster&gt;-&lt;node&gt;' }
+/// Get-XmipEventSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; -Id 2 @local |
+///     Invoke-XmipAction -Action Pause -Who alice @local</code>
 /// <para>Pauses Event subscription 2 on the node: it keeps queuing and hands
 /// nothing over until it is resumed.</para>
 /// </example>
@@ -98,27 +98,26 @@ public sealed class GetXmipEventSubscriptionCommand : XmipSurfaceCommand
     }
 
     /// <inheritdoc />
-    protected override void Process()
+    protected override void Process(IOperatorSurface surface)
     {
-        IReadOnlyList<EventSubscriptionRecord> chosen;
-        IReadOnlyList<UnheardRecord> unheard;
+        EventSubscriptionList listed = surface.EventSubscriptions();
 
-        try
-        {
-            EventSubscriptionList listed = Surface.EventSubscriptions();
-            chosen = Query().Apply(listed.EventSubscriptions);
-            unheard = Query().Unheard(listed.Unheard);
-        }
-        catch (ArgumentException refused)
+        if (!Query().TryApply(
+            listed.EventSubscriptions,
+            out IReadOnlyList<EventSubscriptionRecord>? chosen,
+            out string? refusal))
         {
             Stop(new ErrorRecord(
-                new ArgumentException(English.Refusal(refused)),
+                new ArgumentException(refusal),
                 "XmipEventSubscriptionQueryRefused",
                 ErrorCategory.InvalidArgument,
                 Query()));
 
             return;
         }
+
+        // A location alone is never refused: no sort and no order to be wrong.
+        IReadOnlyList<UnheardRecord> unheard = Query().Unheard(listed.Unheard);
 
         foreach (EventSubscriptionRecord entry in chosen)
         {
@@ -131,27 +130,5 @@ public sealed class GetXmipEventSubscriptionCommand : XmipSurfaceCommand
         {
             WriteWarning(EventSubscriptionQuery.Line(gone));
         }
-    }
-}
-
-/// <summary>What Tab offers for <c>-Sort</c>: the columns
-/// <see cref="EventSubscriptionQuery"/> orders by, so no word list is kept
-/// here.</summary>
-public sealed class EventSubscriptionColumns : IArgumentCompleter
-{
-    /// <inheritdoc />
-    public IEnumerable<CompletionResult> CompleteArgument(
-        string commandName,
-        string parameterName,
-        string wordToComplete,
-        System.Management.Automation.Language.CommandAst commandAst,
-        System.Collections.IDictionary fakeBoundParameters)
-    {
-        string typed = (wordToComplete ?? string.Empty).Trim('\'', '"');
-
-        return EventSubscriptionQuery.Columns
-            .Where(column => column.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
-            .Select(column => new CompletionResult(
-                column, column, CompletionResultType.ParameterValue, column));
     }
 }

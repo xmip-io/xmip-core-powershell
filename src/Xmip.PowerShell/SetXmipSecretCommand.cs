@@ -1,6 +1,6 @@
 using System.Management.Automation;
-using System.Runtime.InteropServices;
 using System.Security;
+using Xmip.Operate;
 using Xmip.Surface;
 
 namespace Xmip.PowerShell;
@@ -18,7 +18,9 @@ namespace Xmip.PowerShell;
 /// password, key (an SSH private key, OpenSSH's form, unencrypted) and
 /// certificate (a PEM chain, leaf first, with its private key). One cmdlet
 /// for the noun, the act a parameter on it (ADR-0014, amendment
-/// 2026-09-15): setting by default, -List to list. The value crosses to the
+/// 2026-09-15): setting by default, -List to list. The value is held as
+/// UTF-8, pinned and overwritten once the act is done, never as a .NET
+/// string (<see cref="PinnedSecret"/>); it crosses to the
 /// node inside the surface's connection — the local endpoint or Xmip's
 /// mutual TLS — and is never read back out: a listing says each secret's
 /// name, kind, and when and by whom it was set. Setting, with -WhatIf and
@@ -26,15 +28,15 @@ namespace Xmip.PowerShell;
 /// <see cref="SecretRecord"/>.
 /// </remarks>
 /// <example>
-/// <code>Set-XmipSecret -Name party-x -Kind key -Path party-x.key `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>Set-XmipSecret -Name party-x -Kind key -Path party-x.key -Local (
+///     'xmip-&lt;cluster&gt;-&lt;node&gt;')</code>
 /// <para>Keeps the SSH private key in party-x.key as the secret party-x
 /// on the node, presented the next time a Location naming it
 /// connects.</para>
 /// </example>
 /// <example>
-/// <code>Set-XmipSecret -Name party-x -Kind password -Value (Read-Host -AsSecureString) `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>$local = @{ Local = 'xmip-&lt;cluster&gt;-&lt;node&gt;' }
+/// Set-XmipSecret -Name party-x -Kind password -Value (Read-Host -AsSecureString) @local</code>
 /// <para>Keeps a password typed at the prompt, never shown, as the secret
 /// party-x.</para>
 /// </example>
@@ -111,13 +113,13 @@ public sealed class SetXmipSecretCommand : XmipSurfaceCommand
     public string? Who { get; set; }
 
     /// <inheritdoc />
-    protected override void Process()
+    protected override void Process(IOperatorSurface surface)
     {
         string node = Location ?? string.Empty;
 
         if (ParameterSetName == ListSet)
         {
-            Listed(node);
+            Listed(surface, node);
             return;
         }
 
@@ -128,16 +130,16 @@ public sealed class SetXmipSecretCommand : XmipSurfaceCommand
             return;
         }
 
-        string? value = Read();
+        using PinnedSecret? secret = Read();
 
-        if (value is null)
+        if (secret is null)
         {
             return;
         }
 
         Acting(target);
-        SecretOperation done = Surface.SetSecret(
-            node, Name, Kind, value, ScopeOperation.Who(Who), caller: null);
+        SecretOperation done = surface.SetSecret(
+            node, Name, Kind, secret.Utf8, ScopeOperation.Who(Who), caller: null);
 
         if (!done.Applied)
         {
@@ -154,18 +156,18 @@ public sealed class SetXmipSecretCommand : XmipSurfaceCommand
         WriteObject(done);
     }
 
-    private void Listed(string node)
+    private void Listed(IOperatorSurface surface, string node)
     {
-        IReadOnlyList<SecretRecord> secrets;
-
-        try
-        {
-            secrets = Surface.Secrets(node, caller: null);
-        }
-        catch (InvalidOperationException refused)
+        // A node that refuses or does not answer is an answer: tested, never
+        // caught.
+        if (!surface.TrySecrets(
+            node, caller: null, out IReadOnlyList<SecretRecord>? secrets, out string? refusal))
         {
             Refuse(new ErrorRecord(
-                refused, "XmipSecretsUnlisted", ErrorCategory.ResourceUnavailable, node));
+                new InvalidOperationException(refusal),
+                "XmipSecretsUnlisted",
+                ErrorCategory.ResourceUnavailable,
+                node));
 
             return;
         }
@@ -176,56 +178,26 @@ public sealed class SetXmipSecretCommand : XmipSurfaceCommand
         }
     }
 
-    // The value as text, from the secure string or the file; null where the
-    // file could not be read, said as an error.
-    private string? Read()
+    // The value pinned as UTF-8, from the secure string or the file's bytes
+    // as they lie; null where the file could not be read, said as an error.
+    private PinnedSecret? Read()
     {
-        if (ParameterSetName == PathSet)
+        if (Value is not null)
         {
-            try
-            {
-                return File.ReadAllText(GetUnresolvedProviderPathFromPSPath(Path));
-            }
-            catch (IOException failed)
-            {
-                Refuse(new ErrorRecord(
-                    failed, "XmipSecretUnread", ErrorCategory.ReadError, Path));
-
-                return null;
-            }
+            return PinnedSecret.From(Value);
         }
-
-        nint text = Marshal.SecureStringToGlobalAllocUnicode(Value!);
 
         try
         {
-            return Marshal.PtrToStringUni(text) ?? string.Empty;
+            return PinnedSecret.Read(GetUnresolvedProviderPathFromPSPath(Path));
         }
-        finally
+        catch (IOException failed)
         {
-            Marshal.ZeroFreeGlobalAllocUnicode(text);
+            // No .NET call opens a file without throwing where it cannot:
+            // the one catch, said as the cmdlet's error.
+            Refuse(new ErrorRecord(failed, "XmipSecretUnread", ErrorCategory.ReadError, Path));
+
+            return null;
         }
-    }
-}
-
-/// <summary>What Tab offers for <c>-Kind</c>: the kinds a secret is, as
-/// <see cref="SecretRecord.Kinds"/> says them, so no word list is kept
-/// here.</summary>
-public sealed class SecretKinds : IArgumentCompleter
-{
-    /// <inheritdoc />
-    public IEnumerable<CompletionResult> CompleteArgument(
-        string commandName,
-        string parameterName,
-        string wordToComplete,
-        System.Management.Automation.Language.CommandAst commandAst,
-        System.Collections.IDictionary fakeBoundParameters)
-    {
-        string typed = (wordToComplete ?? string.Empty).Trim('\'', '"');
-
-        return SecretRecord.Kinds
-            .Where(kind => kind.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
-            .Select(kind => new CompletionResult(
-                kind, kind, CompletionResultType.ParameterValue, kind));
     }
 }

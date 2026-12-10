@@ -176,6 +176,25 @@ Describe 'The module loads and exports what it says' {
         $script:Declared.PowerShellVersion | Should -Be '7.7.0'
         $script:Declared.CompatiblePSEditions | Should -Contain 'Core'
     }
+
+    It 'refuses the import where no runtime library loads, naming the one looked for' {
+        # Open problem 621, 2026-12-09: with none, the import failed reading
+        # powershell.toml, a file that is there and well formed. A process of
+        # its own, since this one loaded its library at its own import.
+        [string] $missing = Join-Path -Path $TestDrive -ChildPath 'no-such-runtime-library'
+        [string] $manifest = Join-Path -Path $script:Output -ChildPath 'Xmip.PowerShell.psd1'
+        [string] $command = @"
+`$env:XMIP_RUNTIME_LIBRARY = '$missing'
+try { Import-Module -Name '$manifest' -ErrorAction Stop; 'imported' }
+catch { `$_.Exception.Message }
+"@
+        [string] $shell = [Environment]::ProcessPath
+        [string] $said = -join @(& $shell -NoProfile -NonInteractive -Command $command 2>&1)
+
+        $said | Should -BeLike "*no runtime library at $missing*"
+        $said | Should -BeLike '*Build-XmipRuntimeLibrary*'
+        $said | Should -Not -BeLike '*powershell.toml*'
+    }
 }
 
 Describe 'The prompt reads its surface from the document beside the module' {
@@ -228,8 +247,8 @@ Describe 'The prompt reads its surface from the document beside the module' {
 
         [Xmip.Surface.SnapshotOperator]::new($fixture).Health('xmip:///').Count | Should -Be 5
         $shipped = [Xmip.Surface.TomlDocument]::Read($document)
-        [Xmip.Surface.SurfaceChoice]::IsChosen($shipped) |
-            Should -BeTrue -Because 'the shipped document follows a roll'
+        $shipped['Xmip:Surface'] |
+            Should -Be 'snapshot' -Because 'the shipped document follows a roll'
         $shipped['Xmip:Snapshot'] | Should -BeLike '*?-snapshot.xmip'
     }
 
@@ -1448,16 +1467,16 @@ Describe 'Get-XmipSubscription lists the Subscriptions, which Invoke-XmipAction 
         $declined.TargetObject.Target | Should -Be 'flat'
     }
 
-    It 'greys a Pause of a paused Subscription, said why, and asks nothing' {
-        $greyed = {
+    It 'grays a Pause of a paused Subscription, said why, and asks nothing' {
+        $grayed = {
             Get-XmipSubscription -Snapshot $script:Published -Name 'edi' |
                 Invoke-XmipAction -Snapshot $script:Published -Action 'Pause' -WhatIf `
                     -ErrorAction Stop -WarningAction SilentlyContinue
         } | Should -Throw -PassThru
 
-        $greyed.FullyQualifiedErrorId | Should -BeLike 'XmipActionGreyed*'
-        $greyed.Exception.Message | Should -Not -BeNullOrEmpty
-        $greyed.TargetObject.Target | Should -Be 'edi'
+        $grayed.FullyQualifiedErrorId | Should -BeLike 'XmipActionGrayed*'
+        $grayed.Exception.Message | Should -Not -BeNullOrEmpty
+        $grayed.TargetObject.Target | Should -Be 'edi'
     }
 }
 

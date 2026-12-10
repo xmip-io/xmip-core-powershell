@@ -77,6 +77,7 @@ public static class SegmentRender
         int beside = 0,
         ClusterNamed? cluster = null)
     {
+        ArgumentNullException.ThrowIfNull(index);
         ArgumentNullException.ThrowIfNull(figures);
         ArgumentNullException.ThrowIfNull(flow);
 
@@ -153,7 +154,7 @@ public static class SegmentRender
 
         parts.Add(new XmipPromptPart("]", ConsoleColor.Yellow));
 
-        return new XmipPromptSegment([.. parts]);
+        return new XmipPromptSegment(parts);
     }
 
     /// <summary>
@@ -166,6 +167,8 @@ public static class SegmentRender
     /// </summary>
     public static string At(ScopeIndex index)
     {
+        ArgumentNullException.ThrowIfNull(index);
+
         string[][] scopes =
         [
             .. index.Health(ScopeTree.Root).Select(record => ScopeTree.Parts(record.Scope)),
@@ -237,7 +240,7 @@ public static class SegmentRender
     /// stage that is done.
     /// <para>
     /// <b>It still earns its place now that the number is a rate</b>, and the
-    /// judgement is stated rather than assumed (the owner, 2026-09-20). It
+    /// judgment is stated rather than assumed (the owner, 2026-09-20). It
     /// answers a different question than it did: over a total it said *is
     /// anything moving*, which the rate now says outright; over a rate it says
     /// *is the rate climbing or falling* — whether a cluster is speeding up or

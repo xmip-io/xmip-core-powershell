@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using Xmip.Operate;
 using Xmip.Surface;
 
 namespace Xmip.PowerShell;
@@ -39,8 +40,9 @@ namespace Xmip.PowerShell;
 /// <para>A node's certificate and whether its renewal is due.</para>
 /// </example>
 /// <example>
-/// <code>Get-XmipCertificate -Authority ca -Serial 5B8E9CC6D36BF3DB -Revoke `
-///     -Reason keyCompromise</code>
+/// <code>
+/// Get-XmipCertificate -Authority ca -Serial 5B8E9CC6D36BF3DB -Revoke -Reason keyCompromise
+/// </code>
 /// <para>Revokes that certificate, listed at once in the authority's
 /// revocation list.</para>
 /// </example>
@@ -124,7 +126,7 @@ public sealed class GetXmipCertificateCommand : CertificateCommand
     public string Backup { get; set; } = string.Empty;
 
     /// <inheritdoc />
-    protected override void Process()
+    protected override void Process(RuntimeCertificates certificates)
     {
         string Full(string given) => GetUnresolvedProviderPathFromPSPath(given);
         string authority = ParameterSetName == File ? string.Empty : Full(Authority);
@@ -132,14 +134,14 @@ public sealed class GetXmipCertificateCommand : CertificateCommand
         switch (ParameterSetName)
         {
             case File:
-                CertificateStanding read = AuthorityCertificate.Read(Certificates, Full(Path));
+                CertificateStanding read = AuthorityCertificate.Read(certificates, Full(Path));
                 Answer(read.Ok, read.Refused, read, Full(Path));
                 return;
             case Revoking:
                 Act(authority, $"Revoke {Serial} for {Reason}", () =>
                 {
                     AuthorityRecord revoked = AuthorityCertificate.Revoke(
-                        Certificates, authority, Serial, Reason);
+                        certificates, authority, Serial, Reason);
                     return (revoked.Ok, revoked.Refused, revoked, revoked.Serial);
                 });
                 return;
@@ -147,7 +149,7 @@ public sealed class GetXmipCertificateCommand : CertificateCommand
                 Act(Full(Export), $"Write the authority's {Format.ToUpperInvariant()}", () =>
                 {
                     AuthorityExport written = AuthorityCertificate.Export(
-                        Certificates, authority, Full(Export), Format.ToLowerInvariant());
+                        certificates, authority, Full(Export), Format.ToLowerInvariant());
                     return (written.Ok, written.Refused, written, written.Written);
                 });
                 return;
@@ -155,12 +157,12 @@ public sealed class GetXmipCertificateCommand : CertificateCommand
                 Act(Full(Backup), "Copy the whole authority, its key among it", () =>
                 {
                     AuthorityExport copied = AuthorityCertificate.BackUp(
-                        Certificates, authority, Full(Backup));
+                        certificates, authority, Full(Backup));
                     return (copied.Ok, copied.Refused, copied, copied.Written);
                 });
                 return;
             default:
-                AuthorityState state = AuthorityCertificate.Inspect(Certificates, authority);
+                AuthorityState state = AuthorityCertificate.Inspect(certificates, authority);
                 Answer(state.Ok, state.Refused, state, authority);
                 return;
         }

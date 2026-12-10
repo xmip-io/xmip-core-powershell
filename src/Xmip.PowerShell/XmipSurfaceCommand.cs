@@ -15,13 +15,18 @@ namespace Xmip.PowerShell;
 /// <see cref="ScopeSelection"/> the executable uses (ADR-0059 clause 7).
 /// Until 2026-09-24 every cmdlet demanded a library path, loaded the binding
 /// itself and took a scope literally; the executable did none of that.
+/// <para>The surface opens in <c>BeginProcessing</c>, or the pipeline ends
+/// there; each record and the end are handed it (<see cref="Process(IOperatorSurface)"/>,
+/// <see cref="Finish(IOperatorSurface)"/>), so no cmdlet reads one that is
+/// not open. A stop is the pipeline's own (<see cref="Cmdlet.PipelineStopToken"/>).
+/// The surface is released when PowerShell disposes the cmdlet, however its
+/// pipeline ended.</para>
 /// </summary>
 public abstract class XmipSurfaceCommand : XmipCommand, IDisposable
 {
     private IOperatorSurface? _surface;
 
-    // Cancelled when the pipeline stops; how many follows are reading.
-    private readonly CancellationTokenSource _stopping = new();
+    // How many follows are reading the surface.
     private int _following;
 
     /// <summary>
@@ -69,18 +74,14 @@ public abstract class XmipSurfaceCommand : XmipCommand, IDisposable
     [Parameter]
     public string? Remote { get; set; }
 
-    /// <summary>The surface, open and answering from BeginProcessing on.</summary>
-    protected IOperatorSurface Surface =>
-        _surface ?? throw new InvalidOperationException("The surface is not open yet.");
-
     /// <summary>
-    /// What one argument selects on the surface, or null after writing the
-    /// refusal when a pattern names nothing — a non-terminating error, so the
-    /// next argument is still answered.
+    /// What one argument selects on <paramref name="surface"/>, or null after
+    /// writing the refusal when a pattern names nothing — a non-terminating
+    /// error, so the next argument is still answered.
     /// </summary>
-    protected ScopeSelection? Select(string argument)
+    protected ScopeSelection? Select(IOperatorSurface surface, string argument)
     {
-        ScopeSelection? chosen = ScopeSelection.Of(Surface, argument, out string refusal);
+        ScopeSelection? chosen = ScopeSelection.Of(surface, argument, out string refusal);
 
         if (chosen is null)
         {
@@ -98,15 +99,6 @@ public abstract class XmipSurfaceCommand : XmipCommand, IDisposable
     protected override void Begin()
     {
         SurfaceLine line = new(Remote, Resolved(Snapshot), Resolved(Library), Local);
-
-        if (line.Refusal is { } refusal)
-        {
-            Stop(new ErrorRecord(
-                new ArgumentException(refusal),
-                "XmipRemoteNoAddress",
-                ErrorCategory.InvalidArgument,
-                Remote));
-        }
 
         _surface = ModuleSurface.Answering(line, out string reason);
 
@@ -127,25 +119,58 @@ public abstract class XmipSurfaceCommand : XmipCommand, IDisposable
     }
 
     /// <inheritdoc />
-    protected override void Finish()
+    protected sealed override void Process()
     {
-        Release();
+        // Open from Begin on, or the pipeline ended there; a stop may have
+        // released it since, and then there is nothing to answer.
+        if (_surface is { } surface)
+        {
+            Process(surface);
+        }
+    }
+
+    /// <summary>What <c>ProcessRecord</c> does, on the open surface.</summary>
+    protected abstract void Process(IOperatorSurface surface);
+
+    /// <inheritdoc />
+    protected sealed override void Finish()
+    {
+        try
+        {
+            if (_surface is { } surface)
+            {
+                Finish(surface);
+            }
+        }
+        finally
+        {
+            Release();
+        }
+    }
+
+    /// <summary>What <c>EndProcessing</c> does, on the open surface, before
+    /// it is released.</summary>
+    protected virtual void Finish(IOperatorSurface surface)
+    {
     }
 
     /// <summary>
     /// <c>-Follow</c>: the rows <paramref name="read"/> answers for what
-    /// <paramref name="chosen"/> names, now and again each time the
-    /// publication advances and the answer changed, until Ctrl+C — the one
-    /// follow <c>xmip --follow</c> uses (<see cref="SurfaceFollow"/>), so
-    /// a wildcard is matched again at every notice. Ctrl+C is its normal end.
+    /// <paramref name="chosen"/> names on <paramref name="surface"/>, now and
+    /// again each time the publication advances and the answer changed,
+    /// until Ctrl+C — the one follow <c>xmip --follow</c> uses
+    /// (<see cref="SurfaceFollow"/>), so a wildcard is matched again at every
+    /// notice. Ctrl+C is its normal end.
     /// </summary>
     protected void Following<T>(
-        ScopeSelection chosen, Func<IOperatorSurface, ScopeSelection, IReadOnlyList<T>> read)
+        IOperatorSurface surface,
+        ScopeSelection chosen,
+        Func<IOperatorSurface, ScopeSelection, IReadOnlyList<T>> read)
     {
         Interlocked.Increment(ref _following);
         IAsyncEnumerator<IReadOnlyList<T>> answers = SurfaceFollow
-            .Changes(Surface, chosen, read, SurfaceFollow.Rows<T>(), _stopping.Token)
-            .GetAsyncEnumerator(_stopping.Token);
+            .Changes(surface, chosen, read, SurfaceFollow.Rows<T>(), PipelineStopToken)
+            .GetAsyncEnumerator(PipelineStopToken);
 
         try
         {
@@ -166,7 +191,7 @@ public abstract class XmipSurfaceCommand : XmipCommand, IDisposable
             answers.DisposeAsync().AsTask().GetAwaiter().GetResult();
             Interlocked.Decrement(ref _following);
 
-            if (_stopping.IsCancellationRequested)
+            if (PipelineStopToken.IsCancellationRequested)
             {
                 Release();
             }
@@ -176,8 +201,6 @@ public abstract class XmipSurfaceCommand : XmipCommand, IDisposable
     /// <inheritdoc />
     protected override void StopProcessing()
     {
-        _stopping.Cancel();
-
         // A follow in flight still reads the surface; it releases it as it
         // ends, never under its feet.
         if (Volatile.Read(ref _following) == 0)
@@ -186,23 +209,27 @@ public abstract class XmipSurfaceCommand : XmipCommand, IDisposable
         }
     }
 
-    /// <summary>The surface and the stop signal, released when PowerShell is
-    /// done with the cmdlet, however its pipeline ended.</summary>
+    /// <summary>The surface, released when PowerShell is done with the
+    /// cmdlet, however its pipeline ended.</summary>
     public void Dispose()
     {
-        Release();
-        _stopping.Dispose();
+        Dispose(disposing: true);
 
         // The dispose pattern for a type others derive from (CA1816), not a
         // tuning of the collector: nothing here has a finalizer to skip.
         GC.SuppressFinalize(this);
     }
 
-    // A path as PowerShell reads one, from the current location and through
-    // its providers; nothing stated stays nothing.
-    private string? Resolved(string? path)
+    /// <summary>Releases the surface. A cmdlet holding more overrides it,
+    /// releases its own and calls this.</summary>
+    /// <param name="disposing">True from <see cref="Dispose()"/>; nothing
+    /// here has a finalizer that would pass false.</param>
+    protected virtual void Dispose(bool disposing)
     {
-        return string.IsNullOrWhiteSpace(path) ? null : GetUnresolvedProviderPathFromPSPath(path);
+        if (disposing)
+        {
+            Release();
+        }
     }
 
     private void Release()

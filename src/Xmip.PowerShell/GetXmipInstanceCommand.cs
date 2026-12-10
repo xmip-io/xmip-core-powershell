@@ -32,20 +32,21 @@ namespace Xmip.PowerShell;
 /// <see cref="FailedMessageRecord"/>.
 /// </remarks>
 /// <example>
-/// <code>Get-XmipInstance -WorkProcess 'Order in parts' `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>Get-XmipInstance -WorkProcess 'Order in parts' -Local xmip-&lt;cluster&gt;-&lt;node&gt;
+/// </code>
 /// <para>The Instances of the Work Process Order in parts on every node that
 /// runs it, newest started first.</para>
 /// </example>
 /// <example>
-/// <code>Get-XmipInstance -Instance 0199c3d2-6a10-7c44-9e21-5b8f0d3a7e19 `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>$local = @{ Local = 'xmip-&lt;cluster&gt;-&lt;node&gt;' }
+/// Get-XmipInstance -Instance 0199c3d2-6a10-7c44-9e21-5b8f0d3a7e19 @local</code>
 /// <para>That Instance opened: its values, each Correlation it holds a key in
 /// and its history of Messages.</para>
 /// </example>
 /// <example>
-/// <code>Get-XmipInstance -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; -FailedMessage `
-///     -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
+/// <code>$local = @{ Local = 'xmip-&lt;cluster&gt;-&lt;node&gt;' }
+/// Get-XmipInstance -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; -FailedMessage @local
+/// </code>
 /// <para>The Messages that failed in the queue of each Work Process the node
 /// runs, each with the Journey to retry or dismiss.</para>
 /// </example>
@@ -122,22 +123,19 @@ public sealed class GetXmipInstanceCommand : XmipSurfaceCommand
     }
 
     /// <inheritdoc />
-    protected override void Process()
+    protected override void Process(IOperatorSurface surface)
     {
-        WorkProcessInstanceList listed = Surface.WorkProcessInstances();
+        WorkProcessInstanceList listed = surface.WorkProcessInstances();
         WorkProcessInstanceQuery query = Query();
-        IReadOnlyList<WorkProcessInstances> chosen;
-        IReadOnlyList<(WorkProcessInstances Process, WorkProcessInstanceRecord Instance)> ordered;
-
-        try
-        {
-            chosen = query.Apply(listed);
-            ordered = query.Ordered(listed);
-        }
-        catch (ArgumentException refused)
+        if (!query.TryApply(listed, out IReadOnlyList<WorkProcessInstances>? chosen, out string? refusal)
+            || !query.TryOrdered(
+                listed,
+                out IReadOnlyList<(WorkProcessInstances Process, WorkProcessInstanceRecord Instance)>?
+                    ordered,
+                out refusal))
         {
             Stop(new ErrorRecord(
-                new ArgumentException(English.Refusal(refused)),
+                new ArgumentException(refusal),
                 "XmipInstanceQueryRefused",
                 ErrorCategory.InvalidArgument,
                 query));
@@ -186,27 +184,5 @@ public sealed class GetXmipInstanceCommand : XmipSurfaceCommand
                 ErrorCategory.ObjectNotFound,
                 Instance));
         }
-    }
-}
-
-/// <summary>What Tab offers for <c>-Sort</c>: the columns
-/// <see cref="WorkProcessInstanceQuery"/> orders by, so no word list is kept
-/// here.</summary>
-public sealed class InstanceColumns : IArgumentCompleter
-{
-    /// <inheritdoc />
-    public IEnumerable<CompletionResult> CompleteArgument(
-        string commandName,
-        string parameterName,
-        string wordToComplete,
-        System.Management.Automation.Language.CommandAst commandAst,
-        System.Collections.IDictionary fakeBoundParameters)
-    {
-        string typed = (wordToComplete ?? string.Empty).Trim('\'', '"');
-
-        return WorkProcessInstanceQuery.Columns
-            .Where(column => column.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
-            .Select(column => new CompletionResult(
-                column, column, CompletionResultType.ParameterValue, column));
     }
 }

@@ -23,7 +23,7 @@
          the real assemblies and their native libraries at run time, which
          is why only the compile assets are taken and nothing of the SDK is
          ever copied to the output. -->
-    <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.7.0">
+    <PackageReference Include="Microsoft.PowerShell.SDK">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>compile</IncludeAssets>
     </PackageReference>
@@ -64,10 +64,10 @@
           Inputs="$(TargetPath);@(DocFileItem);$(CmdletHelpWriter)"
           Outputs="$(TargetPath)-Help.xml">
     <PropertyGroup>
-      <_CmdletHelp>pwsh -NoProfile -NonInteractive -File &quot;$(CmdletHelpWriter)&quot;</_CmdletHelp>
-      <_CmdletHelp>$(_CmdletHelp) -Assembly &quot;$(TargetPath)&quot;</_CmdletHelp>
-      <_CmdletHelp>$(_CmdletHelp) -Documentation &quot;@(DocFileItem->'%(FullPath)')&quot;</_CmdletHelp>
-      <_CmdletHelp>$(_CmdletHelp) -Destination &quot;$(TargetPath)-Help.xml&quot;</_CmdletHelp>
+      <_CmdletHelp>pwsh -NoProfile -NonInteractive -File "$(CmdletHelpWriter)"</_CmdletHelp>
+      <_CmdletHelp>$(_CmdletHelp) -Assembly "$(TargetPath)"</_CmdletHelp>
+      <_CmdletHelp>$(_CmdletHelp) -Documentation "@(DocFileItem->'%(FullPath)')"</_CmdletHelp>
+      <_CmdletHelp>$(_CmdletHelp) -Destination "$(TargetPath)-Help.xml"</_CmdletHelp>
     </PropertyGroup>
     <Exec Command="$(_CmdletHelp)" />
     <ItemGroup>

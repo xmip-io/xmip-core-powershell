@@ -1,0 +1,9 @@
+# Xmip.PowerShell's own analyzer rule, beside the estate's .globalconfig,
+# which the compiler also reads for every file in this folder.
+is_global = true
+global_level = 100
+
+# CA1819 asks a property not to return an array. A cmdlet parameter that takes
+# more than one value is an array, since PowerShell binds it to one; every
+# other property here returns a read-only list.
+dotnet_diagnostic.CA1819.severity = none
