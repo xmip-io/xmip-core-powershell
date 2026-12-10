@@ -36,9 +36,9 @@ namespace Xmip.PowerShell;
 /// asked.</para>
 /// </remarks>
 /// <example>
-/// <code>Invoke-XmipAction -Action Pause -WhatIf -Local xmip-&lt;cluster&gt;-&lt;node&gt; `
-///     -InputObject (Get-XmipSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
-///         -Local xmip-&lt;cluster&gt;-&lt;node&gt;)</code>
+/// <code>Get-XmipSubscription -Location xmip:///&lt;cluster&gt;/node/&lt;node&gt; `
+///     -Local xmip-&lt;cluster&gt;-&lt;node&gt; |
+///     Invoke-XmipAction -Action Pause -WhatIf -Local xmip-&lt;cluster&gt;-&lt;node&gt;</code>
 /// <para>Says, for each Subscription the node routes by, whether it would be
 /// paused, and why not where it would not, nothing asked.</para>
 /// </example>

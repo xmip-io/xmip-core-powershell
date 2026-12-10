@@ -145,8 +145,11 @@ Describe 'The module loads and exports what it says' {
             $synopsis | Should -Not -BeLike "$name *" -Because "$name has a synopsis"
             ($help.description | Out-String).Trim() | Should -Not -BeNullOrEmpty -Because $name
             @($help.examples.example).Count | Should -BeGreaterThan 0 -Because $name
+            # It begins the example or a stage of its pipeline: Invoke-XmipAction
+            # acts on what a Get- cmdlet found and piped to it.
+            [string] $runs = "(^|\|)\s*$([regex]::Escape($name))\b"
             [string] $code = @($help.examples.example)[0].code
-            $code | Should -BeLike "$name*" -Because "$name's first example runs it"
+            $code | Should -MatchExactly $runs -Because "$name's first example runs it"
 
             # A cmdlet that takes none, Get-XmipAbi, has no parameter list.
             $listed = $help.parameters.PSObject.Properties['parameter']
@@ -2297,6 +2300,29 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
         [string] $none = Join-Path -Path $TestDrive -ChildPath 'none.xmip'
         { Get-XmipReport @crossings -Publication $none -ErrorAction Stop } |
             Should -Throw -ErrorId 'XmipPublicationUnread,Xmip.PowerShell.GetXmipReportCommand'
+    }
+
+    It 'opens every Quest the runtime probes on the cluster''s file, each row by its own word' {
+        # A Report reading the cluster's file whole is opened as one reading
+        # a node's slice is (ADR-0072, amendment 2026-12-09).
+        [object[]] $opens = @($script:Reports | Where-Object {
+                $_.Opens -and $_.Kind -eq [Xmip.Abi.Operate.ReportKind]::Quest })
+        $opens.Count | Should -BeGreaterThan 1
+        foreach ($entry in $opens) {
+            [hashtable] $opening = @{
+                Name          = $entry.Name
+                Configuration = $script:Cluster.Path
+                Node          = $script:Storing
+            }
+            if ($entry.Parameter) {
+                $opening.Parameter = $entry.Parameter.Choices[0]
+            }
+            $opened = Get-XmipReport @opening
+            $opened.Row | Should -Be $entry.Row -Because $entry.Name
+            $opened.Rows.Count | Should -BeGreaterThan 0 -Because $entry.Name
+            (Get-XmipReport @opening -Row $opened.Rows[0].Name).Name |
+                Should -Be $opened.Rows[0].Name -Because $entry.Name
+        }
     }
 
     It 'opens a quick Report the runtime reads, and says it was read' {
