@@ -368,7 +368,7 @@ scope = "$scope/Subscription"
             $leaf::new("$($top[1])/Subscription/ok", 'Stressed', 55, 'x', $seen)
             $leaf::new("$($top[2])/SendPort/bill", 'Done', 95, 'x', $seen)
         )
-        [Xmip.Surface.ScopeIndex+Count[]] $counts = @()
+        [Xmip.Surface.ScopeCount[]] $counts = @()
         $index = [Xmip.Surface.ScopeIndex]::Build($records, $counts, 1, 'test')
         $figures = [Xmip.Surface.Figures]::new('xmip:///', 12, 10, 11, 4096, 1, 0, $null)
         # FigureFlow is Streams, Journeys, Messages, then Retrying and Failed:
@@ -524,7 +524,7 @@ scope = "$scope/Subscription"
             [Xmip.Operate.HealthRecord]::new(
                 "$($script:Cluster.Scope)/ReceiveLocation/a", 'Fine', 0, '', $seen)
         )
-        [Xmip.Surface.ScopeIndex+Count[]] $counts = @()
+        [Xmip.Surface.ScopeCount[]] $counts = @()
         $index = [Xmip.Surface.ScopeIndex]::Build($records, $counts, 1, 'test')
         $figures = [Xmip.Surface.Figures]::None('xmip:///')
         $then = [Xmip.Surface.FigureFlow]::new([double] 5300, [double] 60, [double] 60)
@@ -551,7 +551,7 @@ scope = "$scope/Subscription"
             $leaf::new("$($script:Cluster.Scope)/node/$($script:Cluster.Nodes[2])/SendPort/b",
                 'Done', 95, 'x', $seen)
         )
-        [Xmip.Surface.ScopeIndex+Count[]] $counts = @()
+        [Xmip.Surface.ScopeCount[]] $counts = @()
         $index = [Xmip.Surface.ScopeIndex]::Build($records, $counts, 1, 'test')
         $figures = [Xmip.Surface.Figures]::new('xmip:///', 12, 10, 11, 4096, 0, 0, $null)
         $flow = [Xmip.Surface.FigureFlow]::new([double] 12, [double] 11, [double] 10)
