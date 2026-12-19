@@ -364,7 +364,7 @@ Report (ADR-0072, amendment 2026-11-10).
 ```powershell
 Get-XmipReport -Name <name>
 Get-XmipReport -Name <name> -Configuration <path> -Node <node> -Parameter <choice> -Row <name>
-Get-XmipReport -Name 'Firewall & Proxy' -Configuration <path> -Node <node> -Publication <path>
+Get-XmipReport -Name 'Permission, Firewall & Proxy' -Configuration <path> -Node <node> -Publication <path>
 ```
 
 The first emits a `ReportEntry` for every Report, Xmip's own and every one a
@@ -382,7 +382,7 @@ a Quest, and changes nothing (amendment 2026-12-09). It emits the
 per state, its `Row` and `Detail`, what a row and its detail are called,
 and `Rows`, a `ReportRow` per item — or with `-Row` that row in full, a
 `ReportFull`, with what is behind it and the actions that close it. The
-Firewall & Proxy Report takes no `-Parameter` and says what is blocked and
+Permission, Firewall & Proxy Report takes no `-Parameter` and says what is blocked and
 why: the third emits a row per crossing every node of the cluster's file
 makes or accepts — open or blocked, by the firewall the file names beside
 it, by the proxy settings — the file the cluster's file names in
@@ -489,15 +489,14 @@ repository's state — after the path and before the closing `>`:
 ~/Xmip [main ≡] [CL1 ≡ R:12 P:11 S:10]>
 ```
 
-Every number on it is a rate per second, though none says `/s` (the owner,
+R, P, S and F are rates per second, though none says `/s` (the owner,
 2026-09-20: *the Xmip Prompt does not need /s spelled out*): R, P and S are
 what the receive, process and send stages move — Streams, Journeys and
 Messages, each on its own stage (`IOperatorSurface.MessagePath`) — between
 the last two publications (`FigureFlow`), never a total since the node or
-the roll began. `R:0` says stalled, which a rising total never could. T, for
-Retrying, and F, for Failed, are on the line only once anything has retried
-or failed, and are rates too, so the number says whether the trouble is
-still arriving. A rate is kept short in K, M and G, `R:5.3K`, by the one
+the roll began. `R:0` says stalled, which a rising total never could. T shows
+the current number waiting for retry, even on the first observation. It disappears
+when the queue drains. F shows the failure rate once failures have been recorded. A rate is kept short in K, M and G, `R:5.3K`, by the one
 ladder `English.Moving` writes. A dash, in gray, stands for a figure not
 published, and for every rate until there have been two publications: *not
 known yet* never reads as *stalled*.

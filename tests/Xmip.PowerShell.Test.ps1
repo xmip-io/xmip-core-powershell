@@ -351,7 +351,7 @@ scope = "$scope/Subscription"
         }
     }
 
-    It 'says every figure as a rate, never spells the unit, and the color carries the mood' {
+    It 'shows current retry depth beside rates and the color carries the mood' {
         # The owner, 2026-09-15: Receive, Process, Send, reTries and Failures,
         # in red, yellow and green — space on a console line is precious. And
         # 2026-09-20: every letter is what is moving now, per second, and the
@@ -371,8 +371,7 @@ scope = "$scope/Subscription"
         [Xmip.Surface.ScopeCount[]] $counts = @()
         $index = [Xmip.Surface.ScopeIndex]::Build($records, $counts, 1, 'test')
         $figures = [Xmip.Surface.Figures]::new('xmip:///', 12, 10, 11, 4096, 1, 0, $null)
-        # FigureFlow is Streams, Journeys, Messages, then Retrying and Failed:
-        # what R, P, S, T and F are each moving per second.
+        # T comes directly from the current queue depth.
         $flow = [Xmip.Surface.FigureFlow]::new(
             [double] 12, [double] 11, [double] 10, [double] 1, [double] 2)
         $segment = [Xmip.PowerShell.SegmentRender]::Render($index, $figures, $flow)
@@ -486,23 +485,16 @@ scope = "$scope/Subscription"
         $moving = [Xmip.Surface.FigureFlow]::Between(
             $later, $quiet, [TimeSpan]::FromSeconds(5))
         [Xmip.PowerShell.SegmentRender]::Render($empty, $later, $moving).Text |
-            Should-Be '[R:120 P:12 S:12 T:0.6 F:0.2]' -Because 'T and F are rates too'
+            Should-Be '[R:120 P:12 S:12 T:3 F:0.2]' -Because 'three remain queued'
 
-        # T and F are gated on the total and drawn as the rate, so a run that
-        # retried once carries T for as long as it rolls even when nothing has
-        # retried since. The owner, 2026-09-20, had never seen either letter in
-        # a test that had both, and a rate gate is why: it would show for one
-        # prompt and go.
         $settled = [Xmip.Surface.FigureFlow]::Between(
             $later, $later, [TimeSpan]::FromSeconds(5))
         [Xmip.PowerShell.SegmentRender]::Render($empty, $later, $settled).Text |
-            Should-Be '[R:0 P:0 S:0 T:0 F:0]' -Because 'the trouble is there and has stopped arriving'
+            Should-Be '[R:0 P:0 S:0 T:3 F:0]' -Because 'three are still waiting'
 
-        # One publication is no interval for T and F either: the totals put the
-        # letters on the line and the rate is the dash every figure gets.
         $opened = [Xmip.Surface.FigureFlow]::Between($later, $null, [TimeSpan]::Zero)
         [Xmip.PowerShell.SegmentRender]::Render($empty, $later, $opened).Text |
-            Should-Be '[R– P– S– T– F–]' -Because 'not known yet is not none'
+            Should-Be '[R– P– S– T:3 F–]' -Because 'not known yet is not none'
     }
 
     It 'paints a short number hotter where it rises and icier where it falls' {
@@ -2344,7 +2336,7 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
             Should-BeCollection @([enum]::GetValues([Xmip.Abi.Operate.ReportKind]))
         $script:Reports | ForEach-Object { $_.Words.Name | Should-NotBeEmptyString }
         $script:Reports | ForEach-Object { $_.Words.Kind | Should-Be $_.Kind }
-        # Every Report of Xmip's own is available since the Firewall & Proxy
+        # Every Report of Xmip's own is available since the Permission, Firewall & Proxy
         # Report (ADR-0072, amendment 2026-12-10); one not yet available is a
         # module's, and says what to expect.
         [object[]] $unavailable = @($script:Reports | Where-Object { -not $_.Available })
@@ -2381,7 +2373,7 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
     }
 
     It 'opens a Quest that takes no parameter, its rows each named, one in full' {
-        # The Firewall & Proxy Report's shape: no parameter, a row per crossing.
+        # The Permission, Firewall & Proxy Report's shape: no parameter, a row per crossing.
         $parameterless = $script:Reports | Where-Object {
             $_.Kind -eq [Xmip.Abi.Operate.ReportKind]::Quest -and $_.Available -and
             $null -eq $_.Parameter

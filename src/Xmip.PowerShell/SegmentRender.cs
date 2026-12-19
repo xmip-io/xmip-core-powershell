@@ -59,14 +59,8 @@ public static class SegmentRender
     /// yet* must not read as *stalled*.
     /// </para>
     /// <para>
-    /// <b>T and F are rates too</b>, on the same ruling — the owner named all
-    /// five letters when he capped the numbers, and they were left as totals
-    /// on the assistant's judgment rather than his. They are gated on the
-    /// <em>total</em> and drawn as the <em>rate</em>: a run that has retried
-    /// once carries T for as long as it rolls, and the number says whether the
-    /// trouble is still arriving. Gating on the rate would put T on the line
-    /// for one prompt and take it off again, which is how the owner came to
-    /// say he had never seen either letter in a test that had both.
+    /// T gives the number currently waiting for retry, including on the first
+    /// observation. F gives the failure rate once an interval is available.
     /// </para>
     /// </summary>
     public static XmipPromptSegment Render(
@@ -137,14 +131,10 @@ public static class SegmentRender
                 letter, flow.Of(counted), before?.Of(counted), Traffic(stages[at])));
         }
 
-        // Gated on the total, drawn as the rate. A run that has retried once is
-        // a run with trouble in it and says so for as long as it rolls; the
-        // number beside the letter says whether the trouble is still arriving.
-        // Gating on the rate instead would flash T for one prompt and drop it,
-        // which is how the owner came to say he had never seen either letter.
-        if (figures.Retrying > 0)
+        // T is the current queue depth, available even on the first observation.
+        if (figures.Retrying is { } pending && pending > 0)
         {
-            parts.AddRange(Moving(" T", flow.Retrying, before?.Retrying, ConsoleColor.Yellow));
+            parts.AddRange(Moving(" T", pending, null, ConsoleColor.Yellow));
         }
 
         if (figures.Failed > 0)
