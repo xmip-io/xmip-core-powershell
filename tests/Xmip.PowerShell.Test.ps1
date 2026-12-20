@@ -351,6 +351,27 @@ scope = "$scope/Subscription"
         }
     }
 
+    It 'shows retry age and delivery rates beside the current backlog' {
+        $scope = "$($script:Cluster.Scope)/node/$($script:Cluster.Nodes[0])"
+        $port = "$scope/SendPort/Orders"
+        $now = [DateTimeOffset]::UtcNow
+        $watch = [Xmip.Surface.FigureWatch]::new()
+        foreach ($step in 0..1) {
+            $at = $now.AddMinutes($step)
+            [Xmip.Surface.ScopeCount[]] $counts = @(
+                [Xmip.Surface.ScopeCount]::new($scope, 'PublisherStartedNs', 1, $at)
+                [Xmip.Surface.ScopeCount]::new($port, 'Retrying', 4, $at)
+                [Xmip.Surface.ScopeCount]::new($port, 'RetryOldestMs', 7000, $at)
+                [Xmip.Surface.ScopeCount]::new($port, 'RetryAttempts', (3 * $step), $at)
+                [Xmip.Surface.ScopeCount]::new($port, 'RetrySuccesses', $step, $at)
+            )
+            $index = [Xmip.Surface.ScopeIndex]::Build([Xmip.Operate.HealthRecord[]] @(), $counts, (1 + $step), 'test')
+            $flow = $watch.SeeScope($index, $scope, $at)
+        }
+        $segment = [Xmip.PowerShell.SegmentRender]::Render($index, $watch.Current, $flow)
+        $segment.Text | Should-BeLikeString '*T:4 oldest 7 s*3 retry attempts/min*1 successful retry/min*'
+    }
+
     It 'shows current retry depth beside rates and the color carries the mood' {
         # The owner, 2026-09-15: Receive, Process, Send, reTries and Failures,
         # in red, yellow and green — space on a console line is precious. And

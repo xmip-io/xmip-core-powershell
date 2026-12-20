@@ -82,6 +82,7 @@ public static class SegmentRender
         HealthState?[] stages = [.. worstAt.Select(record => record?.State)];
         bool square = stages.Any(stage => stage is not null)
             && stages.All(stage => stage is null or HealthState.Fine)
+            && flow.RetryAttempts is null or 0
             && figures.Retrying is null or 0
             && figures.Failed is null or 0;
 
@@ -135,6 +136,18 @@ public static class SegmentRender
         if (figures.Retrying is { } pending && pending > 0)
         {
             parts.AddRange(Moving(" T", pending, null, ConsoleColor.Yellow));
+            if (figures.RetryOldestMs is { } age)
+            {
+                parts.Add(new XmipPromptPart($" oldest {English.RetryAge(age)}", ConsoleColor.Yellow));
+            }
+        }
+
+        if (flow.RetryAttempts > 0 || flow.RetrySuccesses > 0)
+        {
+            parts.Add(new XmipPromptPart($" {English.Rate(Counted.RetryAttempts, flow.RetryAttempts)}",
+                ConsoleColor.Yellow));
+            parts.Add(new XmipPromptPart($" {English.Rate(Counted.RetrySuccesses, flow.RetrySuccesses)}",
+                ConsoleColor.Green));
         }
 
         if (figures.Failed > 0)
