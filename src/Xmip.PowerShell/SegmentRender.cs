@@ -138,15 +138,18 @@ public static class SegmentRender
             parts.AddRange(Moving(" T", pending, null, ConsoleColor.Yellow));
             if (figures.RetryOldestMs is { } age)
             {
-                parts.Add(new XmipPromptPart($" oldest {English.RetryAge(age)}", ConsoleColor.Yellow));
+                parts.Add(new XmipPromptPart(
+                    $" oldest {English.RetryAge(age)}", ConsoleColor.Yellow));
             }
         }
 
         if (flow.RetryAttempts > 0 || flow.RetrySuccesses > 0)
         {
-            parts.Add(new XmipPromptPart($" {English.Rate(Counted.RetryAttempts, flow.RetryAttempts)}",
+            parts.Add(new XmipPromptPart(
+                $" {English.Rate(Counted.RetryAttempts, flow.RetryAttempts)}",
                 ConsoleColor.Yellow));
-            parts.Add(new XmipPromptPart($" {English.Rate(Counted.RetrySuccesses, flow.RetrySuccesses)}",
+            parts.Add(new XmipPromptPart(
+                $" {English.Rate(Counted.RetrySuccesses, flow.RetrySuccesses)}",
                 ConsoleColor.Green));
         }
 
