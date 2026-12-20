@@ -37,11 +37,6 @@ public static class PromptMonitor
     // estate when it is half of it (ADR-0052, amendment 2026-09-20).
     private static int s_beside;
 
-    // What this observer has seen the message path move: the one watch every
-    // surface keeps between two reads (ADR-0052, amendment 2026-09-20). One
-    // observer writes it, so it needs no guard beyond the generation's.
-    private static FigureWatch s_watch = new();
-
     /// <summary>The latest cached segment; reading it cannot block.</summary>
     public static XmipPromptSegment Current => Volatile.Read(ref s_current);
 
@@ -136,7 +131,6 @@ public static class PromptMonitor
         CancellationTokenSource? replaced = s_stop;
         s_stop = new CancellationTokenSource();
         int generation = Interlocked.Increment(ref s_generation);
-        s_watch = new FigureWatch();
         CancellationToken stop = s_stop.Token;
         Volatile.Write(ref s_current, Connecting());
         s_worker = Task.Run(() => ObserveAsync(generation, TimeProvider.System, stop));
@@ -198,6 +192,7 @@ public static class PromptMonitor
 
         // The last tick's failure, recorded once however many ticks repeat it.
         string? missed = null;
+        FigureWatch watch = new();
 
         try
         {
@@ -207,7 +202,16 @@ public static class PromptMonitor
             {
                 try
                 {
-                    Publish(generation, surface, clock);
+                    ScopeIndex index = surface.Index();
+                    if (index.Leaves == 0)
+                    {
+                        watch = new FigureWatch();
+                        Say(generation, Nothing);
+                    }
+                    else
+                    {
+                        Publish(generation, surface, index, clock, watch);
+                    }
                     missed = null;
                 }
                 catch (Exception failure) when (failure is not OperationCanceledException)
@@ -217,6 +221,7 @@ public static class PromptMonitor
                     // end the observer: the prompt went blank and stayed so
                     // (2026-09-18, three rolls writing one file). It is
                     // audited, once until a tick reads again (ADR-0062).
+                    watch = new FigureWatch();
                     if (failure.Message != missed)
                     {
                         ModuleAudit.Open().Failed(PromptAction, failure);
@@ -260,28 +265,17 @@ public static class PromptMonitor
         return ModuleSurface.Stated(Volatile.Read(ref s_followed));
     }
 
-    private static void Publish(int generation, IOperatorSurface surface, TimeProvider clock)
+    private static void Publish(int generation, IOperatorSurface surface, ScopeIndex index,
+        TimeProvider clock, FigureWatch watch)
     {
-        ScopeIndex index = surface.Index();
-
-        if (index.Leaves == 0)
-        {
-            Say(generation, Nothing);
-
-            return;
-        }
-
-        // The letters count the message path, each stage its own figure, and
-        // never the cluster's sum: until 2026-09-26 R counted every Stream
-        // beneath the root, the daily backlog's drain among them.
-        Figures figures = surface.MessagePath();
-        FigureFlow flow = s_watch.See(figures, clock.GetUtcNow(), index.Revision);
+        FigureFlow flow = watch.SeeMessagePath(surface, index, clock.GetUtcNow());
+        Figures figures = watch.Current!;
         int beside = Volatile.Read(ref s_beside);
         // At the cluster, the prompt shows it as every surface does: its short
         // name (ADR-0028, amendment 2026-11-28).
         ClusterNamed cluster = ClusterNamed.Of(ClusterSurfaces.NameOf(surface), surface);
         XmipPromptSegment segment =
-            SegmentRender.Render(index, figures, flow, s_watch.Before, beside, cluster);
+            SegmentRender.Render(index, figures, flow, watch.Before, beside, cluster);
         Say(generation, segment);
     }
 }
