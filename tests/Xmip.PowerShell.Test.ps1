@@ -439,8 +439,8 @@ scope = "$scope/Subscription"
             Should-Be "[$node ≡ R:12 P:11 S:10]"
 
         # A roll of one test shares its scenario too; the prompt is at the
-        # cluster still, never at round-trip (the owner's RoundTrip, 2026-09-19).
-        [string] $test = "$($script:Cluster.Scope)/round-trip/Subscription"
+        # cluster still, even when HeavyPayload is the only scenario.
+        [string] $test = "$($script:Cluster.Scope)/heavy-payload/Subscription"
         [Xmip.Operate.HealthRecord[]] $oneTest = @(
             $leaf::new("$test/tcp/json", 'Fine', 0, '', $seen)
             $leaf::new("$test/udp/xml", 'Fine', 0, '', $seen)

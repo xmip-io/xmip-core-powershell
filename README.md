@@ -479,6 +479,15 @@ that is none — before the first release, every one — is refused in the
 runtime's words (`xmip_operate.h` section 20, through `DatabaseScripts` in
 `Xmip.Surface`).
 
+## Reading a test run
+
+`Get-XmipHealth` reads the selected cluster's published health. The scope
+segment for `HeavyPayload` is `heavy-payload`. The prompt stays at the
+cluster when a single scenario is present. To start or select tests, use
+the repository's test module. Its `-Test HeavyPayload` selects the scenario,
+`-LoadBytes` sets its main payload size and `-Stress` selects Normal, Brutal,
+Chaos or Panic. The default roll uses Chaos.
+
 ## The prompt
 
 Imported into an interactive shell, the module adds a compact, colored
