@@ -31,6 +31,7 @@ public sealed class AuditWords : IArgumentCompleter
             {
                 words = parameterName switch
                 {
+                    "Category" => read.Categories,
                     "Severity" => read.Severities,
                     "Sort" => read.Columns,
                     _ => read.Actions,

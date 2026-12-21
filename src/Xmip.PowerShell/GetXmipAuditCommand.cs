@@ -76,6 +76,13 @@ public sealed class GetXmipAuditCommand : XmipCommand
     public string? AuditId { get; set; }
 
     /// <summary>
+    /// <para type="description">Filter by Audit category, such as Routing or Event Subscription.</para>
+    /// </summary>
+    [Parameter]
+    [ArgumentCompleter(typeof(AuditWords))]
+    public string? Category { get; set; }
+
+    /// <summary>
     /// <para type="description">Information, Warning or Error.</para>
     /// </summary>
     [Parameter]
@@ -145,6 +152,7 @@ public sealed class GetXmipAuditCommand : XmipCommand
             Host = ComputerName,
             Program = Program,
             Record = AuditId,
+            Category = Category,
             Severity = Severity,
             Action = Action,
             From = Moment(From),
