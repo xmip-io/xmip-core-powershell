@@ -25,6 +25,8 @@
         'Get-XmipHealth'
         'Get-XmipScope'
         'Test-XmipNodeConfiguration'
+        'Export-XmipIntegration'
+        'Import-XmipIntegration'
         'New-XmipCertificate'
         'Get-XmipCertificate'
         'Get-XmipDatabaseScript'

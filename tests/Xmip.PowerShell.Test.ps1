@@ -716,6 +716,17 @@ Describe 'Get-XmipAbi' {
     }
 }
 
+Describe 'Staging an Integration' {
+    It 'previews both operations without creating files or connecting to a runtime' {
+        $package = Join-Path $TestDrive 'package.toml'
+        $output = Join-Path $TestDrive 'review.xmip'
+        Export-XmipIntegration -Path 'dev.xmip' -Name 'Orders' -OutFile $package -WhatIf
+        Import-XmipIntegration -Path 'site.xmip' -Package $package -OutFile $output -WhatIf
+        Test-Path -LiteralPath $package | Should-BeFalse
+        Test-Path -LiteralPath $output | Should-BeFalse
+    }
+}
+
 Describe 'Get-XmipAbi, both boundaries' {
     It 'says the operator boundary beside the module boundary, as xmip abi does' {
         # Until 2026-09-24 the cmdlet said only the module boundary.

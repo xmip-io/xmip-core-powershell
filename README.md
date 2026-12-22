@@ -712,3 +712,8 @@ where they are written.
 The decisions that shape this are ADR-0014 (the operator surfaces), ADR-0027
 (the operator boundary), ADR-0052 (one model every surface renders) and
 ADR-0012 (the module boundary).
+
+## Integration promotion
+
+Use `Export-XmipIntegration` and `Import-XmipIntegration` to stage a candidate offline.
+See `module/platform/configure/doc/integration-promotion.md` in the Xmip workspace for examples.
