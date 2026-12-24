@@ -27,6 +27,7 @@
         'Test-XmipNodeConfiguration'
         'Export-XmipIntegration'
         'Import-XmipIntegration'
+        'Resolve-XmipEnvironment'
         'New-XmipCertificate'
         'Get-XmipCertificate'
         'Get-XmipDatabaseScript'
