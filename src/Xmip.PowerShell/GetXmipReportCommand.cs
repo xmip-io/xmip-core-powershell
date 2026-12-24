@@ -130,7 +130,9 @@ public sealed class GetXmipReportCommand : XmipCommand
     /// <para type="description">A publication, by its path — a node's own or
     /// its cluster's gathered one: the Firewall &amp; Proxy Report counts from it how
     /// often Xmip attempted each crossing, how often it was refused and when
-    /// last; every other Report ignores it. Without one, nothing is counted.
+    /// last. Dependency reads deployments and traffic from it. Capacity and
+    /// Throughput and latency read the selected node's measurements from it
+    /// or, if omitted, ask the local node.
     /// Read, never changed.</para>
     /// </summary>
     [Parameter(ParameterSetName = OpenSet)]

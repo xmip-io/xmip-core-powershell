@@ -392,7 +392,9 @@ the proxy's (ADR-0072, amendment 2026-12-10; ADR-0079) — and how often
 Xmip attempted it, how often it was refused and when last, counted from
 the publication `-Publication` names, a node's own or its cluster's
 gathered one, read and handed to the runtime as its text. Without a
-publication nothing is counted; every other Report ignores one; a file
+publication no crossing attempts are counted. Dependency uses the publication
+for deployments and traffic. Capacity and Throughput and latency read the
+selected node's measurements from it or ask the local node if omitted. A file
 that cannot be read is refused, `XmipPublicationUnread`. A crossing opened
 in full with `-Row` that goes through a proxy is probed through it, an
 inspecting proxy's certificate flagged. The full row shows any explicit
