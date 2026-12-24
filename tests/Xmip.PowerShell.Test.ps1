@@ -2348,6 +2348,10 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
             $_.Kind -eq [Xmip.Abi.Operate.ReportKind]::Quest -and $_.Available -and
             $null -ne $_.Parameter
         } | Select-Object -First 1
+        $script:CrossingsReport = $script:Reports | Where-Object {
+            $_.Kind -eq [Xmip.Abi.Operate.ReportKind]::Quest -and $_.Available -and
+            $null -eq $_.Parameter -and $_.Row -eq 'crossing'
+        } | Select-Object -First 1
         $script:Quick = $script:Reports |
             Where-Object { $_.ReadBy -eq [Xmip.Abi.Operate.OperateAbi]::AuditReadEntrypoint }
         # A node is found by what it declares, the first in the names' order.
@@ -2406,10 +2410,7 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
 
     It 'opens a Quest that takes no parameter, its rows each named, one in full' {
         # The Permission, Firewall & Proxy Report's shape: no parameter, a row per crossing.
-        $parameterless = $script:Reports | Where-Object {
-            $_.Kind -eq [Xmip.Abi.Operate.ReportKind]::Quest -and $_.Available -and
-            $null -eq $_.Parameter
-        } | Select-Object -First 1
+        $parameterless = $script:CrossingsReport
         [string] $receiving = @($script:Cluster.Nodes |
                 Where-Object { $script:Cluster.Role[$_] -split '[,+]' -contains 'receiving' })[0]
         [hashtable] $crossings = @{
@@ -2442,6 +2443,36 @@ Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a c
         [string] $none = Join-Path -Path $TestDrive -ChildPath 'none.xmip'
         { Get-XmipReport @crossings -Publication $none -ErrorAction Stop } |
             Should-Throw -FullyQualifiedErrorId 'XmipPublicationUnread,Xmip.PowerShell.GetXmipReportCommand'
+    }
+
+    It 'shows the configured Send Location port in a full crossing without exposing the address' {
+        $report = $script:CrossingsReport
+        $file = Join-Path -Path $TestDrive -ChildPath 'Bound destination.xmip'
+        Set-Content -LiteralPath $file -Value @"
+[service]
+name = "xmip"
+cluster_name = "$($script:Cluster.Name)"
+[nodes.$($script:Sender)]
+roles = "sending, storage"
+capabilities = ["invoice-delivery"]
+[[xmip_applications]]
+name = "Trade"
+[[xmip_applications.send_ports]]
+name = "Invoices"
+requires = ["invoice-delivery"]
+[[applications]]
+name = "Trade"
+[[applications.send_ports]]
+name = "Invoices"
+node = "$($script:Sender)"
+address = "sftp://example.invalid:2222/out"
+"@
+        $ask = @{ Name = $report.Name; Configuration = $file; Node = $script:Sender }
+        $rows = (Get-XmipReport @ask).Rows
+        $rows.Count | Should-Be 1
+        $full = Get-XmipReport @ask -Row $rows[0].Name
+        $full.Says.Contains('configured destination port 2222') | Should-BeTrue
+        $full.Says.Contains('example.invalid') | Should-BeFalse
     }
 
     It 'opens every Quest the runtime probes on the cluster''s file, each row by its own word' {

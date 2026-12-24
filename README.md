@@ -395,7 +395,10 @@ gathered one, read and handed to the runtime as its text. Without a
 publication nothing is counted; every other Report ignores one; a file
 that cannot be read is refused, `XmipPublicationUnread`. A crossing opened
 in full with `-Row` that goes through a proxy is probed through it, an
-inspecting proxy's certificate flagged. Tab offers the names,
+inspecting proxy's certificate flagged. The full row shows any explicit
+Send Location destination port. The same port takes precedence over the
+protocol default in both proxy bypass checks and tunnel probes.
+Tab offers the names,
 the choices and the rows from the runtime's answer, quoting one that holds
 a space. The Regulation Report's choices are the regulations, each a
 module of its own (ADR-0072, amendments 2026-12-08 and 2026-12-09):

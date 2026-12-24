@@ -41,7 +41,9 @@ namespace Xmip.PowerShell;
 /// attempted it, how often it was refused and when last, counted from the
 /// publication -Publication names (ADR-0072, amendments 2026-12-08 and
 /// 2026-12-10). A crossing opened in full with -Row that goes through a
-/// proxy is probed through it, an inspecting proxy's certificate flagged
+/// proxy is probed through it. An explicit Send Location destination port
+/// takes precedence over the protocol default. The report flags an inspecting
+/// proxy's certificate
 /// (ADR-0079).
 /// </remarks>
 /// <example>
