@@ -141,6 +141,14 @@ public sealed class SetXmipSecretCommand : XmipSurfaceCommand
         SecretOperation done = surface.SetSecret(
             node, Name, Kind, secret.Utf8, ScopeOperation.Who(Who), caller: null);
 
+        if (done.Outcome == Abi.Operate.Acted.Uncertain)
+        {
+            Doubt(target, done.Result, target);
+            WriteObject(done);
+
+            return;
+        }
+
         if (!done.Applied)
         {
             Refuse(new ErrorRecord(

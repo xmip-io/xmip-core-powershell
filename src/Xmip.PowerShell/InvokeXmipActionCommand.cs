@@ -241,6 +241,14 @@ public sealed class InvokeXmipActionCommand : XmipSurfaceCommand
                 continue;
             }
 
+            if (done.Outcome == Abi.Operate.Acted.Uncertain)
+            {
+                Doubt(target, ActOutcomes.Said(done.Outcome, done.Said), done);
+                answered[places[applying[at]]] = done;
+
+                continue;
+            }
+
             if (done.Outcome == Abi.Operate.Acted.Asked)
             {
                 WriteWarning(done.Said);

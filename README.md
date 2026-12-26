@@ -47,8 +47,7 @@ cmdlet or a switch on a Get- cmdlet.
 There is no Start-, Stop- or Restart-XmipScope: the operator boundary has
 no such call, because the thing that watches must not be able to stop the
 thing it watches (ADR-0027 clause 5). No cmdlet designs a Location or a
-Port: that is `cluster.xmip`'s, edited in the VS Code designer or the
-Operation Desktop's Configure page.
+Port: that is `cluster.xmip`'s, edited in the VS Code designer.
 
 The public contract is the cmdlet names and the shape of the objects they
 emit. Both are pre-alpha and unstable, but they are objects, so a caller
@@ -117,7 +116,11 @@ to Xmip Storage with who asked, and taken by the node that owns what it acts
 on (ADR-0014, amendment 2026-11-13). A taken act emits its record with
 `Outcome` `Taken`; one that node has not taken yet emits it `Asked`, with a
 warning carrying the node's sentence: it takes it as soon as it runs, and
-the act never expires. A refused one is an error carrying the sentence.
+the act never expires. A refused one is an error carrying the sentence. One
+sent to a node that was lost before it answered emits its record `Uncertain`,
+with an error, `XmipActUncertain`: it may have been done, Xmip never sends it
+again, and its object's state is checked before it is repeated. The audit
+keeps it as `Execute`, a warning whose `outcome` is `uncertain`.
 Every act over `-Snapshot` is declined in one sentence: `Invoke-XmipAction`
 refuses it once, up front, as one error (`XmipActionDeclined`) whose target
 is every object piped in, asks no confirmation and sends nothing, with
@@ -156,7 +159,8 @@ tooltip. A row's `MoodMeaning` says what its mood means
 at its door, as it takes a Subscription's pause: a paused scope takes no new
 work until it is resumed (ADR-0014, amendment 2026-12-09). The operation's
 `Outcome` says what came of it: Taken, Asked (a warning: the node had not
-taken it yet) or Refused (an error, with the node's reason); a snapshot
+taken it yet), Refused (an error, with the node's reason) or Uncertain (an
+error: it may have been done); a snapshot
 refuses both acts.
 
 Some records a node publishes for an operator:
@@ -285,9 +289,9 @@ checks the role (only the Operator acts), checks the object is still what it
 was found as and refuses it where it is not, nothing done, and acts,
 audited there per object with who acted. One `ObjectActed` per object comes
 out, in the order piped in: its node, target, type, action, outcome (taken,
-asked or refused) and what was said. An object greyed, refused or of a type
+asked, refused or uncertain) and what was said. An object grayed, refused or of a type
 that does not declare the action is also written as a non-terminating
-error: `XmipActionGreyed`, `XmipActionRefused`, `XmipActionUndeclared`;
+error: `XmipActionGrayed`, `XmipActionRefused`, `XmipActionUndeclared`;
 input no action belongs to, `XmipActionNoObject`.
 
 ## A Work Process's Instances

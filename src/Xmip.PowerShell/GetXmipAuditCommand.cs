@@ -76,7 +76,8 @@ public sealed class GetXmipAuditCommand : XmipCommand
     public string? AuditId { get; set; }
 
     /// <summary>
-    /// <para type="description">Filter by Audit category, such as Routing or Event Subscription.</para>
+    /// <para type="description">Filter by Audit category, such as Routing or
+    /// Event Subscription.</para>
     /// </summary>
     [Parameter]
     [ArgumentCompleter(typeof(AuditWords))]

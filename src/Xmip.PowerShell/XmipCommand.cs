@@ -66,6 +66,24 @@ public abstract class XmipCommand : PSCmdlet
         WriteError(error);
     }
 
+    /// <summary>An act on <paramref name="target"/> that may have been done,
+    /// the node lost before it answered: recorded as uncertain, neither
+    /// finished nor a failure, then written as a non-terminating error, so a
+    /// script that stops on errors stops before it repeats the act.</summary>
+    protected void Doubt(string target, string said, object about)
+    {
+        Dictionary<string, string> properties = ModuleAudit.Properties(MyInvocation);
+        properties["target"] = target;
+        properties["outcome"] = Abi.Operate.Acted.Uncertain.Word();
+        ModuleAudit.Open().Record(
+            AuditAction, AuditPhase.Execute, AuditSeverity.Warning, said, properties);
+        WriteError(new ErrorRecord(
+            new InvalidOperationException(said),
+            "XmipActUncertain",
+            ErrorCategory.OperationStopped,
+            about));
+    }
+
     /// <summary>A terminating error: recorded, then thrown.</summary>
     [DoesNotReturn]
     protected void Stop(ErrorRecord error)

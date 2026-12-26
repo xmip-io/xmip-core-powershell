@@ -109,7 +109,7 @@
       <TableControl>
         <TableHeaders>
           <TableColumnHeader><Label>Action</Label><Width>7</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Outcome</Label><Width>7</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Outcome</Label><Width>9</Width></TableColumnHeader>
           <TableColumnHeader><Label>Scope</Label><Width>44</Width></TableColumnHeader>
           <TableColumnHeader><Label>Result</Label></TableColumnHeader>
         </TableHeaders>
@@ -117,7 +117,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem><PropertyName>Action</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>$_.Applied ? 'OK' : 'REFUSED'</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>switch ($_.Outcome) { 'Taken' { 'OK' } 'Asked' { 'ASKED' } 'Uncertain' { 'UNCERTAIN' } default { 'REFUSED' } }</ScriptBlock></TableColumnItem>
               <TableColumnItem><PropertyName>Scope</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Result</PropertyName></TableColumnItem>
             </TableColumnItems>
@@ -769,14 +769,14 @@
       </ViewSelectedBy>
       <TableControl>
         <TableHeaders>
-          <TableColumnHeader><Label>Outcome</Label><Width>7</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Outcome</Label><Width>9</Width></TableColumnHeader>
           <TableColumnHeader><Label>Name</Label><Width>28</Width></TableColumnHeader>
           <TableColumnHeader><Label>Result</Label></TableColumnHeader>
         </TableHeaders>
         <TableRowEntries>
           <TableRowEntry>
             <TableColumnItems>
-              <TableColumnItem><ScriptBlock>$_.Applied ? 'OK' : 'REFUSED'</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>switch ($_.Outcome) { 'Taken' { 'OK' } 'Asked' { 'ASKED' } 'Uncertain' { 'UNCERTAIN' } default { 'REFUSED' } }</ScriptBlock></TableColumnItem>
               <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Result</PropertyName></TableColumnItem>
             </TableColumnItems>
@@ -842,7 +842,7 @@
       <TableControl>
         <TableHeaders>
           <TableColumnHeader><Label>Action</Label><Width>8</Width></TableColumnHeader>
-          <TableColumnHeader><Label>Outcome</Label><Width>7</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Outcome</Label><Width>9</Width></TableColumnHeader>
           <TableColumnHeader><Label>Type</Label><Width>18</Width></TableColumnHeader>
           <TableColumnHeader><Label>Node</Label><Width>28</Width></TableColumnHeader>
           <TableColumnHeader><Label>Target</Label><Width>38</Width></TableColumnHeader>
@@ -852,7 +852,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem><PropertyName>Action</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>switch ($_.Outcome) { 'Taken' { 'OK' } 'Asked' { 'ASKED' } default { 'REFUSED' } }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>switch ($_.Outcome) { 'Taken' { 'OK' } 'Asked' { 'ASKED' } 'Uncertain' { 'UNCERTAIN' } default { 'REFUSED' } }</ScriptBlock></TableColumnItem>
               <TableColumnItem><PropertyName>Type</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Node</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Target</PropertyName></TableColumnItem>

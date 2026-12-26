@@ -64,6 +64,14 @@ public abstract class XmipScopeCommand : XmipSurfaceCommand
                     continue;
                 }
 
+                if (operation.Outcome == Abi.Operate.Acted.Uncertain)
+                {
+                    Doubt(scope, operation.Result, scope);
+                    WriteObject(operation);
+
+                    continue;
+                }
+
                 if (operation.Outcome == Abi.Operate.Acted.Asked)
                 {
                     WriteWarning(operation.Result);

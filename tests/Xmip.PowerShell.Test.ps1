@@ -1254,6 +1254,44 @@ Describe 'Every failure and every act is audited' {
         $text | Should-BeLikeString '*phase = "Failure"*'
         $text | Should-BeLikeString "*xmip:///$script:Receiver*"
     }
+
+    It 'says and records an act that may have been done as uncertain, never refused' {
+        # A cmdlet of the test's own: no node here is lost after it was asked.
+        [string] $stands = @'
+using System.Management.Automation;
+[Cmdlet(VerbsDiagnostic.Test, "UncertainAct")]
+public sealed class TestUncertainActCommand : Xmip.PowerShell.XmipCommand
+{
+    protected override void Process() => Doubt("the scope", "UNCERTAIN: the line dropped", "scope");
+}
+'@
+        [hashtable] $made = @{
+            TypeDefinition       = $stands
+            ReferencedAssemblies = @(
+                [psobject].Assembly.Location
+                [Xmip.PowerShell.XmipCommand].Assembly.Location
+                'System.Runtime'
+            )
+            PassThru             = $true
+        }
+        Import-Module -Assembly (Add-Type @made).Assembly -Scope Local
+
+        $null = Test-UncertainAct -ErrorAction SilentlyContinue -ErrorVariable doubted
+
+        $doubted[0].FullyQualifiedErrorId | Should-BeLikeString 'XmipActUncertain*'
+        [string] $text =
+        Get-Content -LiteralPath (Join-Path -Path $script:Audit -ChildPath 'audit.toml') -Raw
+        $text | Should-BeLikeString '*phase = "Execute"*'
+        $text | Should-BeLikeString '*severity = "Warning"*'
+        $text | Should-BeLikeString '*"outcome" = "uncertain"*'
+        $text | Should-NotBeLikeString '*phase = "Failure"*'
+
+        [Xmip.Surface.ObjectActed] $acted = [Xmip.Surface.ObjectActed]::new(
+            "xmip:///$script:Receiver", 'orders', 'Subscription', 'Pause', 'Uncertain', 'lost')
+        [string] $shown = $acted | Format-Table | Out-String -Width 300
+        $shown | Should-BeLikeString '*UNCERTAIN*'
+        $shown | Should-NotBeLikeString '*REFUSED*'
+    }
 }
 
 Describe 'Get-XmipAudit reads the audit the module writes' {
