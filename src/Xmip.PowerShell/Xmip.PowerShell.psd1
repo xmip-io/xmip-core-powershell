@@ -40,6 +40,11 @@
         'Get-XmipInstance'
         'Invoke-XmipAction'
         'Set-XmipSecret'
+        'Get-XmipBreakpoint'
+        'Set-XmipBreakpoint'
+        'Remove-XmipBreakpoint'
+        'Enable-XmipDebugger'
+        'Disable-XmipDebugger'
         'Get-XmipReport'
     )
     FunctionsToExport    = @()

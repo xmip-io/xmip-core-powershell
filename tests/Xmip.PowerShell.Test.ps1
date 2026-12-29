@@ -2375,6 +2375,61 @@ Describe 'Set-XmipSecret sets a secret through a node and lists them, never a va
     }
 }
 
+Describe 'The debugger is set, activated and read by its own cmdlets' {
+    BeforeAll {
+        $script:DebugPlace = Join-Path -Path $TestDrive -ChildPath 'debugger'
+        $script:DebugSnapshot = Join-Path -Path $script:DebugPlace -ChildPath 'snapshot.xmip'
+        $null = New-Item -ItemType Directory -Path $script:DebugPlace
+        Set-Content -LiteralPath $script:DebugSnapshot -Value "node = `"$($script:Cluster.Scope)`""
+        [string] $script:Edi = "$($script:Cluster.Scope)/subscription/edi"
+    }
+
+    It 'asks before every act and opens a paused Journey by a parameter' {
+        foreach ($name in @(
+                'Set-XmipBreakpoint', 'Remove-XmipBreakpoint',
+                'Enable-XmipDebugger', 'Disable-XmipDebugger')) {
+            (Get-Command -Name $name).Parameters.Keys |
+                Should-ContainCollection 'WhatIf' -Because "$name acts"
+        }
+        (Get-Command -Name Get-XmipScope).ParameterSets.Name | Sort-Object |
+            Should-BeCollection @('Failed', 'Opened', 'Paused', 'Read')
+    }
+
+    It 'pipes a paused Journey into its type''s Resume, and no Dismiss' {
+        $paused = [Xmip.Operate.PausedJourneyRecord]::new(
+            'j-1', 'b-1', 'm-1', $script:At[0], 'edi', 1, [DateTimeOffset]::UnixEpoch, $script:At[1])
+        [hashtable] $acting = @{
+            Snapshot      = $script:DebugSnapshot
+            WhatIf        = $true
+            WarningAction = 'SilentlyContinue'
+            ErrorAction   = 'SilentlyContinue'
+            ErrorVariable = 'refused'
+        }
+
+        $paused | Invoke-XmipAction -Action Resume @acting | Should-BeNull
+        @($refused).Count | Should-Be 0
+        $null = $paused | Invoke-XmipAction -Action Dismiss @acting
+        $refused[0].FullyQualifiedErrorId | Should-BeLikeString 'XmipActionGrayed*'
+    }
+
+    It 'is refused in words by a surface that reaches no node, and -WhatIf sets nothing' {
+        [hashtable] $over = @{ Snapshot = $script:DebugSnapshot; ErrorAction = 'Stop' }
+
+        Set-XmipBreakpoint -Scope $script:Edi -WhatIf @over | Should-BeNull
+        { Set-XmipBreakpoint -Scope $script:Edi @over } |
+            Should-Throw -ExceptionMessage '*reaches no node to set a breakpoint*'
+        foreach ($asking in @(
+                { Get-XmipBreakpoint @over }
+                { Remove-XmipBreakpoint -Id 'b-1' @over }
+                { Enable-XmipDebugger @over }
+                { Disable-XmipDebugger @over }
+                { Get-XmipScope -PausedJourney @over }
+                { Get-XmipScope -PausedJourney -Id 'j-1' @over })) {
+            $asking | Should-Throw -ExceptionMessage '*reaches no node, so has no debugger*'
+        }
+    }
+}
+
 Describe 'Get-XmipReport lists every Report and opens one whose Quest probes a configuration' {
     # ADR-0072, amendment 2026-11-10: one noun for every Report, each saying
     # whether it is quick or a Quest probes first. Which Reports there are and

@@ -45,6 +45,10 @@ namespace Xmip.PowerShell;
 /// object. A Message that failed at a Work Process is acted on the same way
 /// at the node that runs it (runtime-model.md section 22; ADR-0066,
 /// amendment 2026-11-25), as <c>Get-XmipInstance</c> lists it.</para>
+/// <para>A Journey paused at a breakpoint of the debugger is a parameter here
+/// too: <c>-PausedJourney</c> lists each, and with <c>-Id</c> opens
+/// one. Its Resume is <c>Invoke-XmipAction</c>'s, at any node of the
+/// cluster.</para>
 /// </remarks>
 /// <example>
 /// <code>
@@ -71,10 +75,14 @@ namespace Xmip.PowerShell;
 [Cmdlet(VerbsCommon.Get, "XmipScope", DefaultParameterSetName = ReadSet)]
 [OutputType(typeof(ScopeItem), ParameterSetName = [ReadSet])]
 [OutputType(typeof(FailedMessageRecord), ParameterSetName = [FailedSet])]
+[OutputType(typeof(PausedJourneyRecord), ParameterSetName = [PausedSet])]
+[OutputType(typeof(OpenedJourney), ParameterSetName = [OpenedSet])]
 public sealed class GetXmipScopeCommand : XmipSurfaceCommand
 {
     private const string ReadSet = "Read";
     private const string FailedSet = "Failed";
+    private const string PausedSet = "Paused";
+    private const string OpenedSet = "Opened";
 
     /// <summary>
     /// <para type="description">The Xmip URI to describe, such as
@@ -124,9 +132,49 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
     [Parameter(ParameterSetName = FailedSet)]
     public uint Limit { get; set; }
 
+    /// <summary>
+    /// <para type="description">The Journeys paused at a breakpoint of the
+    /// debugger, in the order they paused, of the cluster the scope is or its
+    /// node is in. Each is resumed by Invoke-XmipAction -Action Resume.</para>
+    /// </summary>
+    [Parameter(Mandatory = true, ParameterSetName = PausedSet)]
+    [Parameter(Mandatory = true, ParameterSetName = OpenedSet)]
+    public SwitchParameter PausedJourney { get; set; }
+
+    /// <summary>
+    /// <para type="description">One paused Journey, by its identifier: opened,
+    /// with its Message's Context, properties and Sections and a page of one
+    /// Section's content. It shows what the Message carries, so the node
+    /// grants it to a Developer.</para>
+    /// </summary>
+    [Parameter(Mandatory = true, ParameterSetName = OpenedSet)]
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>
+    /// <para type="description">Which Section's content -Id shows, counted
+    /// from 0, the first when omitted.</para>
+    /// </summary>
+    [Parameter(ParameterSetName = OpenedSet)]
+    [ValidateRange(ValidateRangeKind.NonNegative)]
+    public int Section { get; set; }
+
+    /// <summary>
+    /// <para type="description">Which page of that content, counted from 0, the
+    /// first when omitted.</para>
+    /// </summary>
+    [Parameter(ParameterSetName = OpenedSet)]
+    public uint Page { get; set; }
+
     /// <inheritdoc />
     protected override void Process(IOperatorSurface surface)
     {
+        if (PausedJourney)
+        {
+            Paused(surface);
+
+            return;
+        }
+
         if (ParameterSetName == FailedSet)
         {
             Failed(surface);
@@ -167,6 +215,62 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
                     chosen.Argument));
             }
         }
+    }
+
+    // The Journeys paused in each cluster named, by its scope or a node's, or
+    // the one -Id names opened; a refusal as a non-terminating error.
+    private void Paused(IOperatorSurface surface)
+    {
+        foreach (string scope in Scope.Length == 0 ? [string.Empty] : Scope)
+        {
+            if (!surface.TryDebugger(
+                scope, caller: null, out DebuggerState? state, out string? refusal))
+            {
+                Unread(refusal, scope);
+                continue;
+            }
+
+            foreach (PausedJourneyRecord one in state.Paused)
+            {
+                if (ParameterSetName == PausedSet)
+                {
+                    WriteObject(one);
+                }
+                else if (string.Equals(
+                    one.Journey, Id, StringComparison.OrdinalIgnoreCase))
+                {
+                    Open(surface, one);
+                    return;
+                }
+            }
+
+            if (ParameterSetName == OpenedSet)
+            {
+                Unread($"REFUSED: the Journey {Id} is not paused", Id);
+            }
+        }
+    }
+
+    private void Open(IOperatorSurface surface, PausedJourneyRecord one)
+    {
+        if (surface.TryPausedJourney(
+            one, (Section, Page), caller: null, out OpenedJourney? opened, out string? refusal))
+        {
+            WriteObject(opened);
+        }
+        else
+        {
+            Unread(refusal, one.Journey);
+        }
+    }
+
+    private void Unread(string refusal, string target)
+    {
+        Refuse(new ErrorRecord(
+            new InvalidOperationException(refusal),
+            "XmipPausedJourneyUnread",
+            ErrorCategory.ResourceUnavailable,
+            target));
     }
 
     // The Messages that failed at or beneath each scope named — the cluster

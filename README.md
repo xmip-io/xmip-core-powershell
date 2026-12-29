@@ -31,7 +31,7 @@ cmdlet or a switch on a Get- cmdlet.
 | `Get-XmipModuleDescriptor` | Loads a module library and says whether it conforms, the runtime loader's answer through `xmip_module_probe_v1` (`ModuleProbed`) | `probe` |
 | `Test-XmipNodeConfiguration` | Checks a node's configuration or a `cluster.xmip` without starting it (`ConfigurationVerdict`) | `validate` |
 | `Get-XmipHealth` | Health at and beneath a scope (`HealthRecord`) | `health` |
-| `Get-XmipScope` | The drill: a scope's rows, worst first; the Messages that failed (`ScopeItem`, `FailedMessageRecord`) | `list`, `show`, `message` |
+| `Get-XmipScope` | The drill: a scope's rows, worst first; the Messages that failed; the Journeys paused at a breakpoint, and one opened (`ScopeItem`, `FailedMessageRecord`, `PausedJourneyRecord`, `OpenedJourney`) | `list`, `show`, `message`, `debug` |
 | `Suspend-XmipScope`, `Resume-XmipScope` | Pause and resume everything at and beneath a scope (`ScopeOperation`) | `pause`, `resume` |
 | `Get-XmipSubscription` | The Subscriptions (`SubscriptionRecord`) | `subscriptions` |
 | `Get-XmipEventSubscription` | The Event subscriptions (`EventSubscriptionRecord`) | `event-subscriptions` |
@@ -39,6 +39,8 @@ cmdlet or a switch on a Get- cmdlet.
 | `Get-XmipInstance` | The Instances of each Work Process, and the Messages that failed in its queue | `instances` |
 | `Invoke-XmipAction` | Takes an action of their type on the objects piped in: a Message's Replay, a Journey's Resume or Dismiss, a Subscription's or an Event subscription's Pause or Resume, an Event subscription's Remove (`ObjectActed`) | — |
 | `Set-XmipSecret` | Sets a secret through a node, or lists them, never a value | `secret` |
+| `Get-XmipBreakpoint`, `Set-XmipBreakpoint`, `Remove-XmipBreakpoint` | The breakpoints of a cluster's debugger, one set, one removed (`BreakpointRecord`) | `debug` |
+| `Enable-XmipDebugger`, `Disable-XmipDebugger` | Activates and deactivates it; deactivated, every paused Journey goes on (`ObjectActed`) | `debug` |
 | `Get-XmipReport` | Every Report, and a Report whose Quest probes a configuration | `report` |
 | `Get-XmipAudit` | What every Xmip program audited, and its chains verified | `audit` |
 | `New-XmipCertificate`, `Get-XmipCertificate` | A person's and a node's certificate, the cluster's authority, and a certificate carried across an air gap | `certificate` |
@@ -359,6 +361,26 @@ it presents it as it next connects; the act is admitted by role and audited
 with the name, never the value. `-List` emits each `SecretRecord` — name,
 kind, when and by whom it was set — and never a value: no surface reads one
 back out.
+
+## The debugger
+
+```powershell
+Enable-XmipDebugger -Location <cluster or node scope> -Who <name>
+Set-XmipBreakpoint -Scope <cluster>/subscription/<name> -Expression <Expression>
+Get-XmipScope -PausedJourney
+Get-XmipScope -PausedJourney -Id <id> -Section <n> -Page <n>
+Get-XmipScope -PausedJourney | Invoke-XmipAction -Action Resume -Who <name>
+Get-XmipBreakpoint | Remove-XmipBreakpoint
+Disable-XmipDebugger
+```
+
+While the debugger of a cluster is active, a Journey that reaches a
+breakpoint pauses before its Subscription's destination takes it, its place
+kept, until it is resumed, at any node of the cluster. A paused Journey
+opened, an `OpenedJourney`, holds its Message's Context, properties and
+Sections and a page of one Section's content, and is a Developer's to read.
+Setting a breakpoint and every act is an Operator's. A Subscription's own
+`Invoke-XmipAction -Action Debug` sets one on it in one step.
 
 ## Reports
 

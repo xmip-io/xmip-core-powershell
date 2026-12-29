@@ -11,11 +11,12 @@ namespace Xmip.PowerShell;
 /// <remarks>
 /// An action belongs to the type of an object; the type implements the trait
 /// that declares its actions (ADR-0052, amendment 2026-12-09). A cmdlet that
-/// lists — <c>Get-XmipDeadMessage</c>, <c>Get-XmipScope -FailedMessage</c>,
-/// <c>Get-XmipInstance -FailedMessage</c>, <c>Get-XmipSubscription</c>,
+/// lists — <c>Get-XmipDeadMessage</c>, <c>Get-XmipScope -FailedMessage</c>
+/// and <c>-PausedJourney</c>, <c>Get-XmipInstance -FailedMessage</c>,
+/// <c>Get-XmipSubscription</c>,
 /// <c>Get-XmipEventSubscription</c> — only finds objects, and none acts: a
-/// Message's Replay, a Journey's Resume and Dismiss, a Subscription's Pause
-/// and Resume and an Event subscription's Pause, Resume and Remove are each
+/// Message's Replay, a Journey's Resume and Dismiss, a Subscription's Pause,
+/// Resume and Debug and an Event subscription's Pause, Resume and Remove are each
 /// this one cmdlet's <c>-Action</c> on what was piped in. One cmdlet, the
 /// action a parameter: a new act on a known noun is a parameter, and here the
 /// noun is an object of any type, so every type's actions are this cmdlet's
@@ -99,8 +100,8 @@ public sealed class InvokeXmipActionCommand : XmipSurfaceCommand
                 new ArgumentException(
                     $"REFUSED: {piped?.BaseObject?.GetType().Name ?? "nothing"} is no object an "
                     + "action belongs to; pipe in what Get-XmipDeadMessage, Get-XmipScope "
-                    + "-FailedMessage, Get-XmipInstance -FailedMessage, Get-XmipSubscription or "
-                    + "Get-XmipEventSubscription emit."),
+                    + "-FailedMessage or -PausedJourney, Get-XmipInstance -FailedMessage, "
+                    + "Get-XmipSubscription or Get-XmipEventSubscription emit."),
                 "XmipActionNoObject",
                 ErrorCategory.InvalidArgument,
                 piped));

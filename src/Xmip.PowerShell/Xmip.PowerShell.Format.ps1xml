@@ -832,6 +832,84 @@
         </TableRowEntries>
       </TableControl>
     </View>
+    <!-- The debugger: its breakpoints, the Journeys paused at them, and one
+         of those opened as a list. -->
+    <View>
+      <Name>Xmip.Operate.BreakpointRecord</Name>
+      <ViewSelectedBy>
+        <TypeName>Xmip.Operate.BreakpointRecord</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader><Label>Id</Label><Width>34</Width></TableColumnHeader>
+          <TableColumnHeader><Label>FromHit</Label><Width>8</Width></TableColumnHeader>
+          <TableColumnHeader><Label>All</Label><Width>6</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Hits</Label><Width>8</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Expression</Label><Width>30</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Scope</Label></TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem><PropertyName>Id</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>FromHit</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>All</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Hits</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Expression</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Scope</PropertyName></TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>Xmip.Operate.PausedJourneyRecord</Name>
+      <ViewSelectedBy>
+        <TypeName>Xmip.Operate.PausedJourneyRecord</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader><Label>Journey</Label><Width>38</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Subscription</Label><Width>20</Width></TableColumnHeader>
+          <TableColumnHeader><Label>PausedAt</Label><Width>34</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Paused</Label><Width>28</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Message</Label></TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem><PropertyName>Journey</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Subscription</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>PausedAt</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Paused</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Message</PropertyName></TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>Xmip.Operate.OpenedJourney</Name>
+      <ViewSelectedBy>
+        <TypeName>Xmip.Operate.OpenedJourney</TypeName>
+      </ViewSelectedBy>
+      <ListControl>
+        <ListEntries>
+          <ListEntry>
+            <ListItems>
+              <ListItem><PropertyName>Journey</PropertyName></ListItem>
+              <ListItem><PropertyName>Context</PropertyName></ListItem>
+              <ListItem><PropertyName>Properties</PropertyName></ListItem>
+              <ListItem><PropertyName>Sections</PropertyName></ListItem>
+              <ListItem><PropertyName>Section</PropertyName></ListItem>
+              <ListItem><PropertyName>Page</PropertyName></ListItem>
+              <ListItem><PropertyName>Pages</PropertyName></ListItem>
+              <ListItem><PropertyName>Content</PropertyName></ListItem>
+            </ListItems>
+          </ListEntry>
+        </ListEntries>
+      </ListControl>
+    </View>
     <!-- What came of an action on one object (Invoke-XmipAction): one row
          per object, every type alike. -->
     <View>
