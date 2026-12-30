@@ -15,7 +15,7 @@
     Copyright            = 'Copyright (c) Ilian Nilsson. Licensed AGPL-3.0-or-later.'
     Description          = 'Operate Xmip from PowerShell, its live health in the prompt, over the operator surface.'
 
-    PowerShellVersion    = '7.7.0'
+    PowerShellVersion    = '7.7.1'
     CompatiblePSEditions = @('Core')
 
     CmdletsToExport      = @(
