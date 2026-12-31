@@ -1646,10 +1646,10 @@ Describe 'Get-XmipDeadMessage lists and opens the Dead Message Queues' {
         [object[]] $listed = @(Get-XmipDeadMessage -Snapshot $script:Published)
 
         $listed.Count | Should-Be 3
-        $listed[0] | Should-HaveType ([Xmip.Operate.DeadMessageRecord])
+        $listed[0] | Should-HaveType ([Xmip.Operate.XmipDeadMessageRecord])
         # The oldest first when no column is named.
         $listed.Message | Should-BeCollection @('m-1', 'm-3', 'm-2')
-        [Xmip.Surface.DeadMessageQuery]::NodeName($listed[1]) |
+        [Xmip.Surface.XmipDeadMessageQuery]::NodeName($listed[1]) |
             Should-Be $script:Cluster.Nodes[1]
         @(Get-XmipDeadMessage -Snapshot $script:Published -Location $script:At[0]).
         Count | Should-Be 2
@@ -1658,7 +1658,7 @@ Describe 'Get-XmipDeadMessage lists and opens the Dead Message Queues' {
         (Get-XmipDeadMessage -Snapshot $script:Published -Sort 'declines' -Descending)[0].
         Message | Should-Be 'm-2'
         # A table to list and a list to open one.
-        @((Get-FormatData -TypeName 'Xmip.Operate.DeadMessageRecord').
+        @((Get-FormatData -TypeName 'Xmip.Operate.XmipDeadMessageRecord').
             FormatViewDefinition).Count | Should-Be 2
     }
 
@@ -1670,7 +1670,7 @@ Describe 'Get-XmipDeadMessage lists and opens the Dead Message Queues' {
         $one.Declines.Key | Should-BeCollection @('structured', 'edi')
         # Opened by default, as xmip dead-messages --message shows it: its
         # own type name chooses the list, and a listing stays a table.
-        $one.PSObject.TypeNames[0] | Should-BeString -CaseSensitive 'Xmip.Operate.DeadMessageRecord#Opened'
+        $one.PSObject.TypeNames[0] | Should-BeString -CaseSensitive 'Xmip.Operate.XmipDeadMessageRecord#Opened'
         ($one | Out-String) | Should-BeLikeString '*edi: paused*'
         ($one | Out-String) | Should-BeLikeString '*GateVerdicts*'
         (Get-XmipDeadMessage -Snapshot $script:Published -Location $script:At[0] |
@@ -1883,7 +1883,7 @@ Describe 'Get-XmipInstance lists the Instances of each Work Process and opens on
         [object[]] $failed = @(Get-XmipInstance -Snapshot $script:Published -FailedMessage)
 
         $failed.Journey | Should-BeCollection @('j-1')
-        $failed[0] | Should-HaveType ([Xmip.Operate.FailedMessageRecord])
+        $failed[0] | Should-HaveType ([Xmip.Operate.XmipFailedMessageRecord])
         $failed[0].Target | Should-Be 'j-1'
         $failed[0].TypeNumber | Should-Be ([Xmip.Operate.ObjectTypeNumber]::Journey)
         (Get-Command -Name Get-XmipInstance).Parameters.Keys | Should-NotContainCollection 'Retry'
@@ -1939,14 +1939,14 @@ Describe 'Get-XmipScope lists the Messages that failed, which Invoke-XmipAction 
         $failed = @(Get-XmipScope -Snapshot $script:Published -Scope $script:Sending -FailedMessage)
 
         $failed.Count | Should-Be 2
-        $failed[0] | Should-HaveType ([Xmip.Operate.FailedMessageRecord])
+        $failed[0] | Should-HaveType ([Xmip.Operate.XmipFailedMessageRecord])
         $failed[0].Journey | Should-Be 'j-1'
         $failed[0].SendPort | Should-Be 'invoices'
         $failed[0].Reason | Should-Be 'invoices: the far end refused it'
 
         $paged = @(Get-XmipScope -Snapshot $script:Published -Scope $script:Port -FailedMessage -Offset 4 -Limit 1)
         $paged.Journey | Should-BeCollection @('j-2')
-        Get-FormatData -TypeName 'Xmip.Operate.FailedMessageRecord' |
+        Get-FormatData -TypeName 'Xmip.Operate.XmipFailedMessageRecord' |
             Should-NotBeNull
     }
 
@@ -1954,7 +1954,7 @@ Describe 'Get-XmipScope lists the Messages that failed, which Invoke-XmipAction 
         # A surface that cannot list them, and one that asked and was not
         # answered: the error Get-XmipScope -FailedMessage writes for each.
         $notListed = [Xmip.PowerShell.FailedMessageError]::Of(
-            [Xmip.Operate.FailedMessageList]::Unlisted, $script:Port, 'REMOTE — lost')
+            [Xmip.Operate.XmipFailedMessageList]::Unlisted, $script:Port, 'REMOTE — lost')
         $notListed.FullyQualifiedErrorId | Should-Be 'XmipFailedMessagesNotListed'
         $notListed.CategoryInfo.Category | Should-Be 'ResourceUnavailable'
         $notListed.Exception.Message | Should-Be (
@@ -1962,7 +1962,7 @@ Describe 'Get-XmipScope lists the Messages that failed, which Invoke-XmipAction 
             "wait at or beneath $($script:Port) is not known — not that none do.")
 
         $failed = [Xmip.PowerShell.FailedMessageError]::Of(
-            [Xmip.Operate.FailedMessageList]::Unanswered('Xmip Storage is not open'),
+            [Xmip.Operate.XmipFailedMessageList]::Unanswered('Xmip Storage is not open'),
             $script:Port, 'LOCAL')
         $failed.FullyQualifiedErrorId | Should-Be 'XmipFailedMessagesUnanswered'
         $failed.CategoryInfo.Category | Should-Be 'ReadError'
@@ -1970,8 +1970,8 @@ Describe 'Get-XmipScope lists the Messages that failed, which Invoke-XmipAction 
 
         # An answer is no error, none failing among them: no object, and nothing said.
         [Xmip.PowerShell.FailedMessageError]::Of(
-            [Xmip.Operate.FailedMessageList]::new(
-                [Xmip.Operate.FailedMessagePort[]]@(), $true, ''),
+            [Xmip.Operate.XmipFailedMessageList]::new(
+                [Xmip.Operate.XmipFailedMessagePort[]]@(), $true, ''),
             $script:Port, 'SNAPSHOT') |
             Should-BeNull
         [object[]] $none = @()
@@ -2103,7 +2103,7 @@ Describe 'Invoke-XmipAction takes the action of the type of what is piped in' {
     }
 
     It 'refuses Retry, which no type declares: a failed Message is resumed' {
-        $journey = [Xmip.Operate.FailedMessageRecord]::new(
+        $journey = [Xmip.Operate.XmipFailedMessageRecord]::new(
             $script:At[0], 'invoices', 'j-1', 0, 'the far end refused it')
 
         # Under -WhatIf, so the snapshot's own refusal does not come first.
@@ -2396,7 +2396,7 @@ Describe 'The debugger is set, activated and read by its own cmdlets' {
     }
 
     It 'pipes a paused Journey into its type''s Resume, and no Dismiss' {
-        $paused = [Xmip.Operate.PausedJourneyRecord]::new(
+        $paused = [Xmip.Operate.XmipPausedJourneyRecord]::new(
             'j-1', 'b-1', 'm-1', $script:At[0], 'edi', 1, [DateTimeOffset]::UnixEpoch, $script:At[1])
         [hashtable] $acting = @{
             Snapshot      = $script:DebugSnapshot

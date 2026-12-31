@@ -34,7 +34,7 @@ namespace Xmip.PowerShell;
 /// selects is <see cref="WorkProcessInstanceQuery"/>'s, the one every .NET
 /// surface asks. Objects out: <see cref="WorkProcessInstanceRecord"/>, a table,
 /// one named by <c>-Instance</c> opened as a list of everything it holds, or
-/// <see cref="FailedMessageRecord"/>.
+/// <see cref="XmipFailedMessageRecord"/>.
 /// </remarks>
 /// <example>
 /// <code>Get-XmipInstance -WorkProcess 'Order in parts' -Local xmip-&lt;cluster&gt;-&lt;node&gt;
@@ -57,7 +57,7 @@ namespace Xmip.PowerShell;
 /// </example>
 [Cmdlet(VerbsCommon.Get, "XmipInstance", DefaultParameterSetName = ListSet)]
 [OutputType(typeof(WorkProcessInstanceRecord), ParameterSetName = [ListSet])]
-[OutputType(typeof(FailedMessageRecord), ParameterSetName = [FailedSet])]
+[OutputType(typeof(XmipFailedMessageRecord), ParameterSetName = [FailedSet])]
 public sealed class GetXmipInstanceCommand : XmipSurfaceCommand
 {
     private const string ListSet = "List";
@@ -169,7 +169,7 @@ public sealed class GetXmipInstanceCommand : XmipSurfaceCommand
 
             if (FailedMessage)
             {
-                foreach (FailedMessageRecord failed in process.Failed)
+                foreach (XmipFailedMessageRecord failed in process.Failed)
                 {
                     WriteObject(failed);
                 }

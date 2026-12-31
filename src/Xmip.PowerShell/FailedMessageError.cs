@@ -17,7 +17,7 @@ public static class FailedMessageError
     /// <summary>The error for <paramref name="failed"/>, listed at
     /// <paramref name="scope"/> from <paramref name="source"/>; null where it
     /// is an answer, none failing among them.</summary>
-    public static ErrorRecord? Of(FailedMessageList failed, string scope, string source)
+    public static ErrorRecord? Of(XmipFailedMessageList failed, string scope, string source)
     {
         ArgumentNullException.ThrowIfNull(failed);
 

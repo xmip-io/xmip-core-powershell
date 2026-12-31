@@ -15,8 +15,8 @@ namespace Xmip.PowerShell;
 /// gate verdicts, its promoted properties and every Subscription's decline;
 /// it is not a dead
 /// letter queue: a failed Message never goes there. Which entries a call
-/// selects and in what order is <see cref="DeadMessageQuery"/>'s, the one
-/// every surface asks. Objects out: <see cref="DeadMessageRecord"/>, a
+/// selects and in what order is <see cref="XmipDeadMessageQuery"/>'s, the one
+/// every surface asks. Objects out: <see cref="XmipDeadMessageRecord"/>, a
 /// table; one named by <c>-Message</c> is opened, shown as a list of
 /// everything it holds. A Message there has no Journey, and its Replay is
 /// the Message's action, not this cmdlet's (ADR-0052, amendment
@@ -45,7 +45,7 @@ namespace Xmip.PowerShell;
 /// against the node's Subscriptions of now.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "XmipDeadMessage")]
-[OutputType(typeof(DeadMessageRecord))]
+[OutputType(typeof(XmipDeadMessageRecord))]
 public sealed class GetXmipDeadMessageCommand : XmipSurfaceCommand
 {
     /// <summary>
@@ -91,9 +91,9 @@ public sealed class GetXmipDeadMessageCommand : XmipSurfaceCommand
     public SwitchParameter Descending { get; set; }
 
     /// <summary>What this invocation asks, in the query's words.</summary>
-    public DeadMessageQuery Query()
+    public XmipDeadMessageQuery Query()
     {
-        return new DeadMessageQuery
+        return new XmipDeadMessageQuery
         {
             Pattern = Pattern,
             Location = Location,
@@ -108,7 +108,7 @@ public sealed class GetXmipDeadMessageCommand : XmipSurfaceCommand
     {
         if (!Query().TryApply(
             surface.DeadMessages().DeadMessages,
-            out IReadOnlyList<DeadMessageRecord>? chosen,
+            out IReadOnlyList<XmipDeadMessageRecord>? chosen,
             out string? refusal))
         {
             Stop(new ErrorRecord(
@@ -120,7 +120,7 @@ public sealed class GetXmipDeadMessageCommand : XmipSurfaceCommand
             return;
         }
 
-        foreach (DeadMessageRecord entry in chosen)
+        foreach (XmipDeadMessageRecord entry in chosen)
         {
             // One Message named is opened: its gate verdicts, promoted
             // properties and every Subscription's decline, as xmip

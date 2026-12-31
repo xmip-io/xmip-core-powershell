@@ -640,9 +640,9 @@
       </TableControl>
     </View>
     <View>
-      <Name>Xmip.Operate.DeadMessageRecord</Name>
+      <Name>Xmip.Operate.XmipDeadMessageRecord</Name>
       <ViewSelectedBy>
-        <TypeName>Xmip.Operate.DeadMessageRecord</TypeName>
+        <TypeName>Xmip.Operate.XmipDeadMessageRecord</TypeName>
       </ViewSelectedBy>
       <TableControl>
         <TableHeaders>
@@ -658,8 +658,8 @@
             <TableColumnItems>
               <TableColumnItem><ScriptBlock>[Xmip.Surface.English]::Age($_.Received)</ScriptBlock></TableColumnItem>
               <TableColumnItem><PropertyName>Message</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>[Xmip.Surface.DeadMessageQuery]::Cluster($_)</ScriptBlock></TableColumnItem>
-              <TableColumnItem><ScriptBlock>[Xmip.Surface.DeadMessageQuery]::NodeName($_)</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>[Xmip.Surface.XmipDeadMessageQuery]::Cluster($_)</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>[Xmip.Surface.XmipDeadMessageQuery]::NodeName($_)</ScriptBlock></TableColumnItem>
               <TableColumnItem><PropertyName>ReceiveLocation</PropertyName></TableColumnItem>
               <TableColumnItem><ScriptBlock>$_.Declines.Count</ScriptBlock></TableColumnItem>
             </TableColumnItems>
@@ -668,12 +668,12 @@
       </TableControl>
     </View>
     <View>
-      <Name>Xmip.Operate.DeadMessageRecord.Opened</Name>
-      <!-- One Message named is written as DeadMessageRecord#Opened, so this
+      <Name>Xmip.Operate.XmipDeadMessageRecord.Opened</Name>
+      <!-- One Message named is written as XmipDeadMessageRecord#Opened, so this
            list is its default; a listed one is a table, this its list. -->
       <ViewSelectedBy>
-        <TypeName>Xmip.Operate.DeadMessageRecord#Opened</TypeName>
-        <TypeName>Xmip.Operate.DeadMessageRecord</TypeName>
+        <TypeName>Xmip.Operate.XmipDeadMessageRecord#Opened</TypeName>
+        <TypeName>Xmip.Operate.XmipDeadMessageRecord</TypeName>
       </ViewSelectedBy>
       <ListControl>
         <ListEntries>
@@ -809,9 +809,9 @@
       </TableControl>
     </View>
     <View>
-      <Name>Xmip.Operate.FailedMessageRecord</Name>
+      <Name>Xmip.Operate.XmipFailedMessageRecord</Name>
       <ViewSelectedBy>
-        <TypeName>Xmip.Operate.FailedMessageRecord</TypeName>
+        <TypeName>Xmip.Operate.XmipFailedMessageRecord</TypeName>
       </ViewSelectedBy>
       <TableControl>
         <TableHeaders>
@@ -863,9 +863,9 @@
       </TableControl>
     </View>
     <View>
-      <Name>Xmip.Operate.PausedJourneyRecord</Name>
+      <Name>Xmip.Operate.XmipPausedJourneyRecord</Name>
       <ViewSelectedBy>
-        <TypeName>Xmip.Operate.PausedJourneyRecord</TypeName>
+        <TypeName>Xmip.Operate.XmipPausedJourneyRecord</TypeName>
       </ViewSelectedBy>
       <TableControl>
         <TableHeaders>
@@ -889,9 +889,9 @@
       </TableControl>
     </View>
     <View>
-      <Name>Xmip.Operate.OpenedJourney</Name>
+      <Name>Xmip.Operate.XmipOpenedJourney</Name>
       <ViewSelectedBy>
-        <TypeName>Xmip.Operate.OpenedJourney</TypeName>
+        <TypeName>Xmip.Operate.XmipOpenedJourney</TypeName>
       </ViewSelectedBy>
       <ListControl>
         <ListEntries>

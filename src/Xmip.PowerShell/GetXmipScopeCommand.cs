@@ -74,9 +74,9 @@ namespace Xmip.PowerShell;
 /// </example>
 [Cmdlet(VerbsCommon.Get, "XmipScope", DefaultParameterSetName = ReadSet)]
 [OutputType(typeof(ScopeItem), ParameterSetName = [ReadSet])]
-[OutputType(typeof(FailedMessageRecord), ParameterSetName = [FailedSet])]
-[OutputType(typeof(PausedJourneyRecord), ParameterSetName = [PausedSet])]
-[OutputType(typeof(OpenedJourney), ParameterSetName = [OpenedSet])]
+[OutputType(typeof(XmipFailedMessageRecord), ParameterSetName = [FailedSet])]
+[OutputType(typeof(XmipPausedJourneyRecord), ParameterSetName = [PausedSet])]
+[OutputType(typeof(XmipOpenedJourney), ParameterSetName = [OpenedSet])]
 public sealed class GetXmipScopeCommand : XmipSurfaceCommand
 {
     private const string ReadSet = "Read";
@@ -230,7 +230,7 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
                 continue;
             }
 
-            foreach (PausedJourneyRecord one in state.Paused)
+            foreach (XmipPausedJourneyRecord one in state.Paused)
             {
                 if (ParameterSetName == PausedSet)
                 {
@@ -251,10 +251,10 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
         }
     }
 
-    private void Open(IOperatorSurface surface, PausedJourneyRecord one)
+    private void Open(IOperatorSurface surface, XmipPausedJourneyRecord one)
     {
         if (surface.TryPausedJourney(
-            one, (Section, Page), caller: null, out OpenedJourney? opened, out string? refusal))
+            one, (Section, Page), caller: null, out XmipOpenedJourney? opened, out string? refusal))
         {
             WriteObject(opened);
         }
@@ -281,7 +281,7 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
     {
         foreach (string scope in Scope.Length == 0 ? [surface.Root()] : Scope)
         {
-            FailedMessageList failed = surface.FailedMessages(scope, Offset, Limit);
+            XmipFailedMessageList failed = surface.FailedMessages(scope, Offset, Limit);
 
             if (FailedMessageError.Of(failed, scope, surface.Source) is { } unlisted)
             {
@@ -289,7 +289,7 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
                 continue;
             }
 
-            foreach (FailedMessagePort port in failed.Ports)
+            foreach (XmipFailedMessagePort port in failed.Ports)
             {
                 if (port.Blocked)
                 {
@@ -302,7 +302,7 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
                         ? $"; the next page from -Offset {next}"
                         : string.Empty));
 
-                foreach (FailedMessageRecord journey in port.Messages)
+                foreach (XmipFailedMessageRecord journey in port.Messages)
                 {
                     WriteObject(journey);
                 }
@@ -313,7 +313,7 @@ public sealed class GetXmipScopeCommand : XmipSurfaceCommand
     // A blocked key, said loud: every Message of its key waits behind the
     // first that failed until it is resumed or dismissed (ADR-0024,
     // amendment 2026-10-27).
-    private static string Blocking(FailedMessagePort port)
+    private static string Blocking(XmipFailedMessagePort port)
     {
         return $"{port.Node} Send Port {port.SendPort} blocks its sequence: every Message of "
             + "its key waits behind the first that failed until it is resumed or dismissed";

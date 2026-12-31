@@ -4,7 +4,7 @@ using Xmip.Surface;
 namespace Xmip.PowerShell;
 
 /// <summary>What Tab offers for <c>-Sort</c>: the columns
-/// <see cref="DeadMessageQuery"/> orders by, so no word list is kept
+/// <see cref="XmipDeadMessageQuery"/> orders by, so no word list is kept
 /// here.</summary>
 public sealed class DeadMessageColumns : IArgumentCompleter
 {
@@ -18,7 +18,7 @@ public sealed class DeadMessageColumns : IArgumentCompleter
     {
         string typed = (wordToComplete ?? string.Empty).Trim('\'', '"');
 
-        return DeadMessageQuery.Columns
+        return XmipDeadMessageQuery.Columns
             .Where(column => column.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
             .Select(column => new CompletionResult(
                 column, column, CompletionResultType.ParameterValue, column));
