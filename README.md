@@ -31,13 +31,13 @@ cmdlet or a switch on a Get- cmdlet.
 | `Get-XmipModuleDescriptor` | Loads a module library and says whether it conforms, the runtime loader's answer through `xmip_module_probe_v1` (`ModuleProbed`) | `probe` |
 | `Test-XmipNodeConfiguration` | Checks a node's configuration or a `cluster.xmip` without starting it (`ConfigurationVerdict`) | `validate` |
 | `Get-XmipHealth` | Health at and beneath a scope (`HealthRecord`) | `health` |
-| `Get-XmipScope` | The drill: a scope's rows, worst first; the Messages that failed; the Journeys paused at a breakpoint, and one opened (`ScopeItem`, `FailedMessageRecord`, `PausedJourneyRecord`, `OpenedJourney`) | `list`, `show`, `message`, `debug` |
+| `Get-XmipScope` | The drill: a scope's rows, worst first; the Messages that failed; the Journeys paused at a breakpoint, and one opened (`ScopeItem`, `XmipFailedMessageRecord`, `XmipPausedJourneyRecord`, `XmipOpenedJourney`) | `list`, `show`, `message`, `debug` |
 | `Suspend-XmipScope`, `Resume-XmipScope` | Pause and resume everything at and beneath a scope (`ScopeOperation`) | `pause`, `resume` |
 | `Get-XmipSubscription` | The Subscriptions (`SubscriptionRecord`) | `subscriptions` |
 | `Get-XmipEventSubscription` | The Event subscriptions (`EventSubscriptionRecord`) | `event-subscriptions` |
-| `Get-XmipDeadMessage` | Each node's Dead Message Queue (`DeadMessageRecord`) | `dead-messages` |
+| `Get-XmipDeadMessage` | Each node's Dead Message Queue (`XmipDeadMessageRecord`) | `dead-messages` |
 | `Get-XmipInstance` | The Instances of each Work Process, and the Messages that failed in its queue | `instances` |
-| `Invoke-XmipAction` | Takes an action of their type on the objects piped in: a Message's Replay, a Journey's Resume or Dismiss, a Subscription's or an Event subscription's Pause or Resume, an Event subscription's Remove (`ObjectActed`) | — |
+| `Invoke-XmipAction` | Takes an action of their type on the objects piped in: a Message's Replay, a Journey's Resume or Dismiss, a Subscription's Pause, Resume or Debug, an Event subscription's Pause or Resume, an Event subscription's Remove (`ObjectActed`) | — |
 | `Set-XmipSecret` | Sets a secret through a node, or lists them, never a value | `secret` |
 | `Get-XmipBreakpoint`, `Set-XmipBreakpoint`, `Remove-XmipBreakpoint` | The breakpoints of a cluster's debugger, one set, one removed (`BreakpointRecord`) | `debug` |
 | `Enable-XmipDebugger`, `Disable-XmipDebugger` | Activates and deactivates it; deactivated, every paused Journey goes on (`ObjectActed`) | `debug` |
@@ -59,8 +59,10 @@ filters and compares rather than parses.
 
 Every cmdlet that reads a node — `Get-XmipHealth`, `Get-XmipScope`,
 `Suspend-XmipScope`, `Resume-XmipScope`, `Get-XmipSubscription`,
-`Get-XmipEventSubscription`, `Get-XmipDeadMessage`, `Get-XmipInstance` and
-`Set-XmipSecret` — takes `-Remote`, `-Local` and `-Snapshot` as `xmip`
+`Get-XmipEventSubscription`, `Get-XmipDeadMessage`, `Get-XmipInstance`,
+`Invoke-XmipAction`, `Set-XmipSecret`, `Get-XmipBreakpoint`,
+`Set-XmipBreakpoint`, `Remove-XmipBreakpoint`, `Enable-XmipDebugger` and
+`Disable-XmipDebugger` — takes `-Remote`, `-Local` and `-Snapshot` as `xmip`
 takes `--remote`, `--local` and `--snapshot`, in the same order: a node's
 operate address on another machine, then a node's local endpoint on this
 one, then one cluster's published snapshot, then `powershell.toml` beside
@@ -195,7 +197,7 @@ Get-XmipScope -Scope <cluster, node or Send Port scope> -FailedMessage -Offset <
 Get-XmipScope -Scope <cluster, node or Send Port scope> -FailedMessage | Invoke-XmipAction -Action Resume|Dismiss -Who <name>
 ```
 
-The first emits each as a `FailedMessageRecord`: its Journey, Send Port,
+The first emits each as a `XmipFailedMessageRecord`: its Journey, Send Port,
 place and why, read from Xmip Storage where the node runs in the process, or
 the oldest its publication carries (`[tuning] failed_window` of each Port, a
 hundred by default); `-Verbose` says each Port's count and where its next
@@ -257,7 +259,7 @@ Get-XmipDeadMessage -Location <node scope> -Message <id> | Invoke-XmipAction -Ac
 
 `Get-XmipDeadMessage` lists what each node's Dead Message Queue keeps
 (ADR-0052, amendment 2026-10-01): every accepted Message no Subscription
-matched, the oldest first. Each `DeadMessageRecord` has its node, the
+matched, the oldest first. Each `XmipDeadMessageRecord` has its node, the
 Message's identifier, its place in the queue, the Receive Location it
 arrived at and when, and its gate verdicts, promoted properties and every
 Subscription's decline as name and value pairs, which `Format-List` shows.
@@ -278,7 +280,7 @@ Message. Which records a call selects is the runtime's query, the one
 
 An action belongs to the type of an object (ADR-0052, amendment
 2026-12-09), declared once by the runtime: a Message's Replay, a Journey's
-Resume and Dismiss, a Subscription's Pause and Resume, an Event
+Resume and Dismiss, a Subscription's Pause, Resume and Debug, an Event
 subscription's Pause, Resume and Remove. Tab offers every action's name,
 read from the runtime. `Invoke-XmipAction` collects what is piped in and
 acts on each type apart: it previews the action — per object whether it
@@ -336,7 +338,7 @@ tie (ADR-0066, amendment 2026-12-08). `-Kind` lists one kind alone. A
 column or a kind not taken is refused, `XmipInstanceQueryRefused`, and an
 Instance asked for and not listed is
 refused in words. `-FailedMessage` emits each
-`FailedMessageRecord` that failed in a Work Process's queue. An Instance
+`XmipFailedMessageRecord` that failed in a Work Process's queue. An Instance
 takes no act of its own: the Message that failed it is a Journey, resumed or
 dismissed by `Invoke-XmipAction`, for example
 `Get-XmipInstance -FailedMessage | Invoke-XmipAction -Action Resume`. Which Instances a
@@ -377,7 +379,7 @@ Disable-XmipDebugger
 While the debugger of a cluster is active, a Journey that reaches a
 breakpoint pauses before its Subscription's destination takes it, its place
 kept, until it is resumed, at any node of the cluster. A paused Journey
-opened, an `OpenedJourney`, holds its Message's Context, properties and
+opened, an `XmipOpenedJourney`, holds its Message's Context, properties and
 Sections and a page of one Section's content, and is a Developer's to read.
 Setting a breakpoint and every act is an Operator's. A Subscription's own
 `Invoke-XmipAction -Action Debug` sets one on it in one step.
@@ -646,7 +648,7 @@ so an Observer may run it (ADR-0009, amendment 2026-09-06).
 
 `Xmip.PowerShell.Format.ps1xml` ships beside the module and is named in the
 manifest: a view for every type a cmdlet emits, a list view where one record
-is opened (`DeadMessageRecord`, `WorkProcessInstanceRecord`, `ReportProbed`,
+is opened (`XmipDeadMessageRecord`, `WorkProcessInstanceRecord`, `ReportProbed`,
 `ReportFull`). A Message named by `Get-XmipDeadMessage -Message` or an
 Instance by `Get-XmipInstance -Instance` is written under its type's name
 with `#Opened` after it, so its list is what the console shows, as `xmip`
