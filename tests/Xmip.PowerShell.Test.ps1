@@ -1515,7 +1515,7 @@ Describe 'Get-XmipSubscription lists the Subscriptions, which Invoke-XmipAction 
             "node = ""$Node"""
             "name = ""$Name"""
             'application = "RoundTrip"'
-            "filter = ""MessageType = '$Name'"""
+            "filter = 'message.MessageType == ""$Name""'"
             'destination = "the Send Port ''RoundTripOut''"'
             'file = "RoundTrip.xmip"'
             "configuration = ""[[subscription]] name = '$Name'"""
