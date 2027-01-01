@@ -10,8 +10,9 @@ namespace Xmip.PowerShell;
 /// </summary>
 /// <remarks>
 /// One cmdlet for the noun (ADR-0014, amendment 2026-09-15), as <c>xmip
-/// subscriptions</c> lists them. A Subscription picks a published Message up
-/// and opens a Journey; it is configuration, so there is no remove. Not an
+/// subscriptions</c> lists them. A Journey is created when a Subscription
+/// matches a published Message, which is routing. A Subscription is
+/// configuration, so there is no remove. Not an
 /// Event subscription (<c>Get-XmipEventSubscription</c>). Which
 /// Subscriptions a call selects and in what order is
 /// <see cref="SubscriptionQuery"/>'s, the one every surface asks. Objects

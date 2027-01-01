@@ -264,7 +264,7 @@ Message's identifier, its place in the queue, the Receive Location it
 arrived at and when, and its gate verdicts, promoted properties and every
 Subscription's decline as name and value pairs, which `Format-List` shows.
 Replay, once a Subscription is added or fixed, routes the Message again
-against the node's Subscriptions of now, opens a Journey for each match and
+against the node's Subscriptions of now, creates a Journey for each match and
 takes it out of the queue; a Message that still matches nothing stays, and
 the Replay is refused in words.
 
